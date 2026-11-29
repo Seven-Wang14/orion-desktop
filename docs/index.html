@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orion — 桌面 AI 客户端（个人开源 · MIT）</title>
+<meta name="description" content="Orion 是一个轻量的桌面 AI 客户端，接入 DeepSeek 模型。自带 API Key 直连，7 种界面语言，代码高亮，本地 Work Task 代理。个人开源项目，MIT 协议，非官方客户端。">
+<link rel="icon" href="assets/orion-mark.svg" type="image/svg+xml">
+<style>
+:root{
+  --ink:#101114; --sub:#5c6069; --line:#e9eaee; --line-soft:#f1f2f5;
+  --bg:#ffffff; --bg-soft:#fafbfc; --accent:#1f6feb;
+  --maxw:1040px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"OrionSans","Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px; line-height:1.75; -webkit-font-smoothing:antialiased;
+}
+a{color:inherit; text-decoration:none}
+a:hover{color:var(--accent)}
+img{max-width:100%; display:block}
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
+
+/* nav */
+nav{position:sticky; top:0; z-index:20; background:rgba(255,255,255,.86); backdrop-filter:blur(10px); border-bottom:1px solid var(--line-soft)}
+nav .bar{display:flex; align-items:center; gap:14px; height:64px}
+.brand{display:flex; align-items:center; gap:10px; font-weight:600; letter-spacing:.01em}
+.brand img{width:26px; height:26px}
+.brand span{font-size:17px}
+.grow{flex:1}
+nav .links{display:flex; gap:26px; color:var(--sub); font-size:14.5px}
+nav .links a{white-space:nowrap}
+@media (max-width:720px){nav .links{display:none}}
+
+/* hero */
+.hero{padding:96px 0 72px}
+.eyebrow{color:var(--sub); font-size:14px; letter-spacing:.08em; text-transform:uppercase}
+h1{
+  font-size:clamp(30px,4.6vw,50px); line-height:1.24; letter-spacing:-.025em;
+  font-weight:650; margin:18px 0 22px; max-width:19em;
+}
+.lede{color:var(--sub); font-size:17px; max-width:38em; margin:0 0 34px}
+.cta{display:flex; flex-wrap:wrap; gap:12px}
+.btn{
+  display:inline-flex; align-items:center; gap:8px; padding:11px 20px;
+  border:1px solid var(--line); border-radius:10px; background:#fff;
+  font-size:14.5px; font-weight:500; transition:.16s ease;
+}
+.btn:hover{border-color:#d6d8de; background:var(--bg-soft)}
+.btn.primary{background:var(--ink); color:#fff; border-color:var(--ink)}
+.btn.primary:hover{background:#22242b; border-color:#22242b; color:#fff}
+.note{margin-top:26px; color:var(--sub); font-size:13.5px; line-height:1.9}
+.note code{background:var(--bg-soft); border:1px solid var(--line-soft); padding:1px 6px; border-radius:5px; font-size:12.5px}
+
+/* notice */
+.notice{border:1px solid var(--line); border-radius:12px; padding:16px 20px; background:var(--bg-soft); color:var(--sub); font-size:14px}
+.notice b{color:var(--ink); font-weight:600}
+
+/* section */
+section{padding:72px 0; border-top:1px solid var(--line-soft)}
+h2{font-size:15px; letter-spacing:.12em; text-transform:uppercase; color:var(--sub); font-weight:600; margin:0 0 8px}
+h3{font-size:26px; letter-spacing:-.02em; font-weight:620; margin:0 0 36px; color:var(--ink)}
+.grid{display:grid; gap:16px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+@media (max-width:880px){.g3{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.g3,.g2{grid-template-columns:1fr}}
+
+.card{border:1px solid var(--line); border-radius:14px; padding:24px; background:#fff; transition:.18s ease}
+.card:hover{border-color:#dfe1e7}
+.card h4{margin:0 0 8px; font-size:16px; font-weight:600; letter-spacing:.01em}
+.card p{margin:0; color:var(--sub); font-size:14.5px; line-height:1.85}
+.card .k{display:inline-block; font-size:12px; color:var(--sub); border:1px solid var(--line); border-radius:999px; padding:2px 9px; margin-bottom:12px}
+
+/* shots */
+.shot{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--bg-soft)}
+.shot img{width:100%}
+.shot .cap{padding:12px 16px; font-size:13px; color:var(--sub); border-top:1px solid var(--line-soft); background:#fff}
+
+/* dl */
+.dl{display:grid; gap:16px; grid-template-columns:1fr 1fr}
+.rowline{display:flex; align-items:baseline; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line-soft); padding:14px 0; font-size:14.5px}
+.rowline span{color:var(--sub); font-size:13px}
+
+/* faq */
+.faq{border-top:1px solid var(--line-soft)}
+.faq details{padding:20px 0; border-bottom:1px solid var(--line-soft)}
+.faq summary{cursor:pointer; font-weight:560; font-size:15.5px; list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+"; float:right; color:var(--sub)}
+.faq details[open] summary::after{content:"−"}
+.faq p{margin:12px 0 0; color:var(--sub); font-size:14.5px; max-width:52em}
+
+footer{border-top:1px solid var(--line-soft); padding:44px 0 64px; color:var(--sub); font-size:13.5px}
+footer .frow{display:flex; flex-wrap:wrap; gap:20px; justify-content:space-between; align-items:center}
+footer .fl{display:flex; gap:22px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="assets/orion-mark.svg" alt="Orion"><span>Orion</span></a>
+    <div class="grow"></div>
+    <div class="links">
+      <a href="#features">功能</a>
+      <a href="#views">界面</a>
+      <a href="#download">下载</a>
+      <a href="#faq">常见问题</a>
+      <a href="https://github.com/Seven-Wang14/orion-desktop" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">个人开源 · MIT · 非官方客户端</div>
+    <h1>一个安静的桌面 AI 客户端，把你的 API Key 直接连到 DeepSeek。</h1>
+    <p class="lede">
+      Orion 用 Electron 加原生 HTML/CSS/JS 写成，没有账号体系，没有云端中转，也不收集对话。
+      把 Key 填进设置，它就只是一层干净的外壳：流式输出、代码高亮、多语言界面、本地工具调用。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="#download">下载</a>
+      <a class="btn" href="https://github.com/Seven-Wang14/orion-desktop" target="_blank" rel="noopener">查看源码</a>
+      <a class="btn" href="https://github.com/Seven-Wang14/orion-desktop/releases" target="_blank" rel="noopener">Releases ↗</a>
+    </div>
+    <p class="note">
+      需要自备 DeepSeek API Key（<code>sk-…</code>）。客户端本身免费，模型用量按 DeepSeek 官方计费。<br>
+      与 DeepSeek（杭州深度求索）没有任何隶属关系，也不是公司产品。
+    </p>
+  </div>
+
+  <div class="notice">
+    <b>说明：</b>Orion 只负责界面与本地能力，不提供算力、不代理请求、不转卖额度。你可以把接口地址改成自建中转，但充值、限流、隐私都由你选的端点负责。
+  </div>
+
+  <section id="features">
+    <h2>Features</h2>
+    <h3>该有的都有，不该有的没有</h3>
+    <div class="grid g3">
+      <div class="card">
+        <div class="k">直连</div>
+        <h4>自带 Key，直连官方</h4>
+        <p>设置页填 Key 与接口地址，默认 <code>api.deepseek.com</code>，可换成自建中转。请求从本机直接发出。</p>
+      </div>
+      <div class="card">
+        <div class="k">界面</div>
+        <h4>7 种界面语言</h4>
+        <p>中、英、日、韩、法、德、西，随系统或手动切换；手机与桌面同一套文案。</p>
+      </div>
+      <div class="card">
+        <div class="k">渲染</div>
+        <h4>代码高亮</h4>
+        <p>零依赖实现的 Markdown 与语法高亮，关键字、字符串、注释、数字分色，代码块带语言标签与一键复制。</p>
+      </div>
+      <div class="card">
+        <div class="k">本地</div>
+        <h4>Work Task 代理</h4>
+        <p>模型可以提出本地操作请求，按三级权限执行：只读、需确认、自动。默认最保守的那一档。</p>
+      </div>
+      <div class="card">
+        <div class="k">字体</div>
+        <h4>内嵌思源黑体</h4>
+        <p>子集化后约 2.4 MB 打包进应用，离线也是同一套字形，不依赖系统是否装了中文字体。</p>
+      </div>
+      <div class="card">
+        <div class="k">移动</div>
+        <h4>安卓版同源</h4>
+        <p>同一份界面代码跑在 WebView 里，APK 约 2.5 MB，不需要 Play 服务。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="views">
+    <h2>Screens</h2>
+    <h3>长这样</h3>
+    <div class="grid g2">
+      <div class="shot">
+        <img src="assets/shot-desktop.png" alt="桌面端对话与代码高亮">
+        <div class="cap">桌面端 · Markdown 渲染与语法高亮</div>
+      </div>
+      <div class="shot">
+        <img src="assets/shot-phone.png" alt="手机端对话界面">
+        <div class="cap">手机端 · 同一套排版与配色</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Download</h2>
+    <h3>下载</h3>
+    <div class="dl">
+      <div class="card">
+        <div class="k">Windows</div>
+        <h4>桌面版</h4>
+        <p>安装包在 GitHub Releases 里，也可以在仓库里自行构建。</p>
+        <div class="rowline">安装包<span>Releases ↗</span></div>
+        <div class="rowline">源码构建<span>npm install && npm run build</span></div>
+        <p style="margin-top:16px"><a class="btn" href="https://github.com/Seven-Wang14/orion-desktop/releases" target="_blank" rel="noopener">前往 Releases ↗</a></p>
+      </div>
+      <div class="card">
+        <div class="k">Android</div>
+        <h4>手机版 APK</h4>
+        <p>直接下载安装，首次安装需允许“安装未知来源应用”。已经用调试证书签名。</p>
+        <div class="rowline">文件<span>Orion-AI-2.4.0-mobile.apk</span></div>
+        <div class="rowline">大小<span>约 2.5 MB</span></div>
+        <p style="margin-top:16px"><a class="btn primary" href="assets/Orion-AI-2.4.0-mobile.apk" download>下载 APK</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <h3>常见问题</h3>
+    <div class="faq">
+      <details open>
+        <summary>对话数据存在哪里？</summary>
+        <p>全部在本机：会话、设置与 Key 保存在本地存储与配置文件里。除了你自己配置的接口地址，客户端不会把内容发到第三个地方。</p>
+      </details>
+      <details>
+        <summary>需要付费吗？</summary>
+        <p>客户端本身免费且开源（MIT）。模型调用由 DeepSeek 按 token 计费，你在官方平台自行充值；本项目不代收费用，也不卖额度。</p>
+      </details>
+      <details>
+        <summary>为什么叫“非官方客户端”？</summary>
+        <p>这是一个个人项目，独立开发、独立维护，与 DeepSeek 公司没有雇佣、授权或隶属关系。名字与界面里出现的 DeepSeek 只表示“接入的模型”。</p>
+      </details>
+      <details>
+        <summary>“联网搜索”能用吗？</summary>
+        <p>它请求的是接口地址下的 <code>/v1/tools/search</code>。官方接口没有这个端点，所以默认情况下不会返回内容；把接口地址换成提供该端点的中转，才会真的联网。</p>
+      </details>
+      <details>
+        <summary>可以商用或二次分发吗？</summary>
+        <p>代码按 MIT 协议授权，保留版权声明即可。但请注意：内置的思源黑体按 SIL OFL 授权，DeepSeek 的名称与商标归其所有者。</p>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap frow">
+    <div>Orion · 个人开源项目 · MIT License</div>
+    <div class="fl">
+      <a href="https://github.com/Seven-Wang14/orion-desktop" target="_blank" rel="noopener">仓库</a>
+      <a href="https://github.com/Seven-Wang14/orion-desktop/blob/main/LICENSE" target="_blank" rel="noopener">协议</a>
+      <a href="https://github.com/Seven-Wang14/orion-desktop/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">免责声明</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
