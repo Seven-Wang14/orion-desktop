@@ -526,6 +526,14 @@ else {
 
     if (process.env.DS_SHOT) {
       win.webContents.once('did-finish-load', () => {
+        if (process.env.ORION_MENU) {
+          setTimeout(() => {
+            win.webContents.executeJavaScript(
+              "document.getElementById('" + process.env.ORION_MENU + "') && document.getElementById('" + process.env.ORION_MENU + "').click()"
+            ).catch(() => {});
+            if (process.env.ORION_EVAL2) setTimeout(() => { win.webContents.executeJavaScript(process.env.ORION_EVAL2).then((r) => console.log("EVAL:", r)).catch((e) => console.log("EVAL_ERR:", e.message)); }, 300);
+          }, parseInt(process.env.DS_SHOT_DELAY || '1200', 10) - 600);
+        }
         setTimeout(() => {
           win.webContents.capturePage().then((img) => {
             fs.writeFileSync(process.env.DS_SHOT, img.toPNG());

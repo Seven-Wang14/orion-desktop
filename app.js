@@ -776,15 +776,35 @@ $$('.nav').forEach((b) => b.addEventListener('click', () => {
 
 
 $('#keyInput').addEventListener('change', () => {
-  if (isLocalMode()) { toast('本地模式不使用 API Key，关掉「使用本地模型对话」再填'); $('#keyInput').value = 'orion-local'; return; }
-  store.key = $('#keyInput').value.trim(); save();
+  var v = $('#keyInput').value.trim();
+  if (isLocalMode()) {
+    if (!v || v === 'orion-local') return;
+    var cb = (store._cloud && store._cloud.base && !isLocalBase(store._cloud.base))
+      ? store._cloud.base : 'https://api.deepseek.com';
+    var cm = (store._cloud && store._cloud.model && !localFileOf(store._cloud.model) && store._cloud.model !== store.model)
+      ? store._cloud.model : '';
+    store.mode = 'cloud'; store._cloud = null;
+    store.base = cb; store.key = v;
+    if (cm) store.model = cm;
+    else if (localFileOf(store.model)) store.model = /deepseek\.com/i.test(cb) ? 'deepseek-chat' : '';
+    save(); applyCaps(); renderModelSelect(); renderModelPill(); renderTop(); fetchBalance(true);
+    toast('已切回 API');
+    return;
+  }
+  store.key = v; save();
 });
 $('#baseInput').addEventListener('change', () => {
-  if (isLocalMode()) { toast('本地模式由引擎接管地址'); $('#baseInput').value = store.base; return; }
-  store.base = $('#baseInput').value.trim() || 'https://api.deepseek.com';
+  var v = $('#baseInput').value.trim() || 'https://api.deepseek.com';
+  store.base = v;
   store.apiModels = [];
+  if (isLocalMode()) {
+    store.mode = 'cloud'; store._cloud = null;
+    if (localFileOf(store.model)) store.model = /deepseek\.com/i.test(v) ? 'deepseek-chat' : '';
+    if ($('#locUse')) $('#locUse').checked = false;
+    toast('已切回 API');
+  }
   save();
-  renderModelSelect(); applyCaps(); renderTop();
+  renderModelSelect(); applyCaps(); renderModelPill(); renderTop(); fetchBalance(true);
 });
 
 /* 任意 OpenAI 兼容接口：从 /models 拉取，或手填模型名 */
@@ -1174,33 +1194,35 @@ function localLabel(file) {
   var c = ((typeof locSt !== 'undefined' && locSt.catalog) || []).filter(function (x) { return x.file === file; })[0];
   return c ? c.name : String(file || '').replace(/\.gguf$/i, '');
 }
+function cloudBase() {
+  if (store.mode === 'local') {
+    if (store._cloud && store._cloud.base && !isLocalBase(store._cloud.base)) return store._cloud.base;
+    return 'https://api.deepseek.com';
+  }
+  return String(store.base || '');
+}
 function isDeepSeekBase() {
-  var b = String(store.base || '');
+  var b = cloudBase();
   return !b || /deepseek\.com/i.test(b);
 }
+function isLocalBase(b) { return /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(String(b || '')); }
 function modelGroups() {
-  var gs = [];
-  if (cloudKey()) {
-    if (isDeepSeekBase()) {
-      gs.push({ g: 'DeepSeek', l: CLOUD_MODELS.slice() });
-    } else {
-      var host = '接口模型';
-      try { host = new URL(store.base).host; } catch (e) {}
-      var list = (store.apiModels || []).slice();
-      if (!list.length && store.model) list = [{ n: store.model, v: store.model }];
-      if (list.length) {
-        gs.push({ g: host, l: list.map(function (m) { return { n: m.n || m.v, v: m.v, d: '' }; }) });
-      }
+  var list = [];
+  if (isDeepSeekBase()) {
+    CLOUD_MODELS.forEach(function (m) { list.push({ n: m.n, v: m.v, d: m.d }); });
+  } else {
+    var api = (store.apiModels || []).slice();
+    if (!api.length && store.model && !localFileOf(store.model) && !isLocalBase(store.model)) {
+      api = [{ n: store.model, v: store.model }];
     }
+    api.forEach(function (m) { list.push({ n: m.n || m.v, v: m.v, d: '' }); });
   }
   if (typeof locSt !== 'undefined' && locSt.models && locSt.models.length) {
-    gs.push({
-      g: '本地模型', l: locSt.models.map(function (m) {
-        return { n: localLabel(m.file), v: 'local:' + m.file, d: '本机 · ' + locSize(m.size) };
-      })
+    locSt.models.forEach(function (m) {
+      list.push({ n: localLabel(m.file) + ' · 本地', v: 'local:' + m.file, d: '本机运行 · ' + locSize(m.size) });
     });
   }
-  return gs;
+  return list.length ? [{ g: '', l: list }] : [];
 }
 function allModels() {
   var out = [];
@@ -1218,24 +1240,25 @@ function pickModel(v) {
     setLocalMode(true, true);
     if ($('#locModel')) $('#locModel').value = store.localModel;
     locRefresh();
+    renderModelSelect(); renderModelPill();
     return;
   }
   if (store.mode === 'local') {
+    var c = store._cloud || {};
     store.mode = 'cloud';
-    if (store._cloud) {
-      store.base = store._cloud.base || 'https://api.deepseek.com';
-      store.key = store._cloud.key || '';
-      store._cloud = null;
-    }
+    store.base = c.base && !isLocalBase(c.base) ? c.base : 'https://api.deepseek.com';
+    store.key = c.key || '';
+    store._cloud = null;
+    if (!store.key) toast('先在设置里填一个 API Key');
   }
+  if (isLocalBase(store.base)) store.base = 'https://api.deepseek.com';
   store.model = v;
   save();
   if ($('#keyInput')) $('#keyInput').value = store.key || '';
   if ($('#baseInput')) $('#baseInput').value = store.base || 'https://api.deepseek.com';
-  if ($('#modelSel')) $('#modelSel').value = v;
   if ($('#locUse')) $('#locUse').checked = false;
   applyCaps();
-  renderModelPill(); renderTop();
+  renderModelSelect(); renderModelPill(); renderTop();
   if (typeof fetchBalance === 'function') fetchBalance(true);
   if (typeof renderQuota === 'function') renderQuota();
 }
@@ -1291,12 +1314,13 @@ function syncLockTip(btn) {
 function renderModelSelect() {
   var sel = $('#modelSel');
   if (!sel) return;
-  var gs = modelGroups();
-  var html = gs.map(function (g) {
-    return '<optgroup label="' + g.g + '">' + g.l.map(function (m) {
+  var html = '';
+  modelGroups().forEach(function (g) {
+    var opts = g.l.map(function (m) {
       return '<option value="' + m.v + '">' + m.n + '</option>';
-    }).join('') + '</optgroup>';
-  }).join('');
+    }).join('');
+    html += g.g ? '<optgroup label="' + g.g + '">' + opts + '</optgroup>' : opts;
+  });
   sel.innerHTML = html || '<option value="">未配置模型</option>';
   if (store.model) sel.value = store.model;
 }
@@ -1478,10 +1502,12 @@ $('#modelPill').addEventListener('click', function () {
       return;
     }
     gs.forEach(function (g) {
-      var gh = document.createElement('div');
-      gh.className = 'ohd';
-      gh.textContent = g.g;
-      box.appendChild(gh);
+      if (g.g) {
+        var gh = document.createElement('div');
+        gh.className = 'ohd';
+        gh.textContent = g.g;
+        box.appendChild(gh);
+      }
       g.l.forEach(function (m) {
         menuItem(box, m.n, m.d, function () { pickModel(m.v); }, store.model === m.v);
       });
@@ -1776,8 +1802,10 @@ function setLocalMode(on, silent) {
     }
   }
   save();
-  if ($('#keyInput')) $('#keyInput').value = store.mode === 'local' ? 'orion-local' : (store.key || '');
-  if ($('#baseInput')) $('#baseInput').value = store.base || '';
+  if ($('#keyInput')) $('#keyInput').value = store.mode === 'local'
+    ? ((store._cloud && store._cloud.key) || '') : (store.key || '');
+  if ($('#baseInput')) $('#baseInput').value = store.mode === 'local'
+    ? ((store._cloud && store._cloud.base) || '') : (store.base || '');
   if ($('#modelSel')) $('#modelSel').value = store.model;
   if (typeof renderTop === 'function') renderTop();
   if (typeof renderModelPill === 'function') renderModelPill();
