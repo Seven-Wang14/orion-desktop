@@ -921,3 +921,27 @@ html[data-theme=dark] .stg{color:#9aa1ac}
 .rellink:hover{text-decoration:underline}
 .vtag.cur{text-decoration:none}
 
+
+/* ---- 更新说明页 2.5.0 版式改版：去装饰，改文档式排版 ---- */
+.doc .vhead{display:flex;align-items:baseline;gap:10px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #e9ecf1;background:none}
+html[data-theme=dark] .doc .vhead{border-color:#2a2f37}
+.doc .vnum{font-size:22px;font-weight:650;letter-spacing:-.01em;color:#1b1f27}
+html[data-theme=dark] .doc .vnum{color:#e8eaef}
+.doc .vhead .vinfo{font-size:12px;color:#8a909c;margin:0}
+.doc .vhead .rellink{margin-left:auto}
+
+.doc .stagelegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 26px;padding:0;border:none;background:none}
+.doc .stagelegend .stg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#6b7280;line-height:1.4}
+.doc .stagelegend .stg i{width:6px;height:6px;border-radius:50%;display:inline-block;flex:none}
+.doc .stagelegend .stg em{font-style:normal;color:#9aa1ac}
+.doc .stagelegend .stgsep{color:#d4d8e0;font-size:11px;margin:0 2px}
+
+.doc .relh{margin:22px 0 8px;padding-top:0;border:none;font-size:14px;font-weight:600}
+.doc .relh .stgbadge.sm{padding:1px 6px;font-size:10.5px;font-weight:500;border-radius:4px}
+.doc .relh .reldate{margin-left:auto;font-weight:400;color:#9aa1ac;font-size:11.5px}
+.doc ul{margin:0 0 4px;padding-left:18px}
+.doc ul li{margin:5px 0;font-size:13px;line-height:1.72;color:#3d434f}
+html[data-theme=dark] .doc ul li{color:#c3c9d4}
+
+.doc .vcur{font-size:11px;font-weight:500;color:#1f7a4d;background:rgba(31,122,77,.1);border-radius:4px;padding:1px 6px}
+.doc .vhead .vnum{font-size:13px;font-weight:600;color:#1b1f27;letter-spacing:0}

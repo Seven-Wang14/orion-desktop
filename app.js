@@ -1833,7 +1833,9 @@ if (document.querySelector('.nav[data-pane="local"]')) {
 }
 locRefresh();
 if (/^#(local|token|general|release|terms)$/.test(location.hash || '')) {
-  setTimeout(function () { openSettings('', location.hash.slice(1)); }, 500);
+  var _hp = location.hash.slice(1);
+  setTimeout(function () { openSettings('', _hp); }, 500);
+  setTimeout(function () { openSettings('', _hp); }, 1500);
 }
 
 __initOrion();
