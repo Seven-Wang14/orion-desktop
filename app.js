@@ -474,7 +474,8 @@ async function send(text, opts) {
   setBusy(true);
 
   
-  const CTX_CHARS = store.mode === 'local' ? 3600 : 24000;
+  const _localEp = /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(apiBase());
+  const CTX_CHARS = (store.mode === 'local' || _localEp) ? 3600 : 24000;
   const rounds = typeof store.ctx === 'number' && store.ctx > 0 ? store.ctx : 0;
   let src = conv.messages.slice(0, -1);
   if (rounds) src = src.slice(-(rounds * 2));
