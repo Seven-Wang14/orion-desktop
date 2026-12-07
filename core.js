@@ -123,10 +123,10 @@ function ensureKatex() {
   katexLoading = true;
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css';
+  l.href = 'katex/katex.min.css';
   document.head.appendChild(l);
   const s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js';
+  s.src = 'katex/katex.min.js';
   s.onload = function () { if (window.__katexReady) window.__katexReady(); };
   s.onerror = function () { katexLoading = false; };
   document.head.appendChild(s);
@@ -147,7 +147,7 @@ function inlineMd(raw) {
   const maths = [], codes = [];
   let s = raw.replace(/\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g,
     function (m, a, b, c, d) {
-      maths.push({ tex: (a || b || c || d).trim(), d: !!(a || b || c) });
+      maths.push({ tex: (a || b || c || d).trim(), d: !!(a || c) });
       return '\u0000M' + (maths.length - 1) + '\u0000';
     });
   s = s.replace(/`([^`]+)`/g, function (m, c) { codes.push(c); return '\u0000K' + (codes.length - 1) + '\u0000'; });
@@ -159,6 +159,7 @@ function inlineMd(raw) {
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   s = s.replace(/\u0000K(\d+)\u0000/g, function (m, i) { return '<code>' + esc(codes[+i]) + '</code>'; });
   s = s.replace(/\u0000M(\d+)\u0000/g, function (m, i) { return renderTex(maths[+i]); });
+  s = s.replace(/\u0000E(\d+)\u0000/g, function (m, i) { return (blockMaths && blockMaths[+i]) ? renderTex(blockMaths[+i]) : ''; });
   return s;
 }
 
@@ -307,9 +308,15 @@ function hl(code, lang){
   }
   return buf;
 }
+var blockMaths = [];
 function md(text) {
   if (!text) return '';
-  const fences = [], lines = String(text).replace(/\r/g, '').split('\n');
+  blockMaths = [];
+  const pre = String(text).replace(/\r/g, '').replace(/\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g, function (m, a, b) {
+    blockMaths.push({ tex: (a || b).trim(), d: true });
+    return '\u0000E' + (blockMaths.length - 1) + '\u0000';
+  });
+  const fences = [], lines = pre.split('\n');
   let out = '', i = 0;
   for (let k = 0; k < lines.length; k++) {
     const f = lines[k].match(/^```([^`]*)$/);
@@ -331,6 +338,8 @@ function md(text) {
       i++; continue;
     }
     if (!line.trim()) { i++; continue; }
+    const bm = line.match(/^\u0000E(\d+)\u0000$/);
+    if (bm) { out += renderTex(blockMaths[+bm[1]]); i++; continue; }
     if (/^\s*(?:---|___|\*\*\*)\s*$/.test(line)) { out += '<hr class="md">'; i++; continue; }
     const h = line.match(/^(#{1,6})\s+(.*)$/);
     if (h) { const n = Math.min(h[1].length, 4); out += '<h' + n + '>' + inlineMd(h[2]) + '</h' + n + '>'; i++; continue; }

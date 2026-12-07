@@ -878,3 +878,46 @@ html[data-theme=dark] .wdiff.pending{border-color:#38456f}
   font-size:11.5px;color:var(--muted);background:var(--bg)}
 .wfoot .wfsp{flex:1}
 .wfoot .wfd2{opacity:.5}
+
+/* ===== 本地模型模式：隐藏费用相关、禁用能力按钮 ===== */
+body.is-local #tkCard,
+body.is-local #rowBalSync,
+body.is-local #rowRate { display: none !important; }
+#tkLocalNote { display: none; }
+body.is-local #tkLocalNote { display: flex; }
+.pill.off { opacity: .4; }
+.pill.off:hover { background: transparent; }
+
+/* ===== 2.5.0 底部能力 pill 三态 + 版本阶段徽章 ===== */
+.pill{height:30px;padding:0 12px;border-radius:999px;border:1px solid #dfe3ea;background:#fff;color:#242830;gap:6px}
+.pill svg{width:15px;height:15px;opacity:.8}
+.pill:hover{background:#f7f9fc;border-color:#cfd6e2;color:#12161c}
+.pill.on{background:#dbe6ff;border-color:#93b1ff;color:#1547e0}
+.pill.on svg{opacity:1}
+.pill.on:hover{background:#d0ddff;border-color:#7ba0ff;color:#0d3bc8}
+.pill.off,.pill.off:hover{background:#fff;border-color:#ebedf1;color:#b3b9c4;cursor:not-allowed}
+.pill.off svg{opacity:.45}
+html[data-theme=dark] .pill{background:#1a1d22;border-color:#2e333b;color:#e2e6ec}
+html[data-theme=dark] .pill:hover{background:#232730;border-color:#3a404a}
+html[data-theme=dark] .pill.on{background:#22315c;border-color:#4a6bd8;color:#c6d5ff}
+html[data-theme=dark] .pill.on:hover{background:#28396b}
+html[data-theme=dark] .pill.off,html[data-theme=dark] .pill.off:hover{background:#1a1d22;border-color:#262a31;color:#5a626e}
+
+.tiplock{position:fixed;z-index:99999;display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;
+  background:#fff;border:1px solid #e6e9ef;box-shadow:0 8px 24px rgba(18,24,38,.14);font-size:12.5px;color:#4a515f;
+  pointer-events:none;white-space:nowrap;line-height:1}
+.tiplock svg{width:15px;height:15px;color:#e5342b;flex:none}
+html[data-theme=dark] .tiplock{background:#22262d;border-color:#333944;color:#b8bfca;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+
+.stagelegend{display:grid;gap:6px;margin:14px 0 22px;padding:12px 14px;border:1px solid #e9ecf1;border-radius:10px;background:#fafbfd}
+html[data-theme=dark] .stagelegend{background:#171a1f;border-color:#2a2f37}
+.stg{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:#5a616e;line-height:1.55}
+html[data-theme=dark] .stg{color:#9aa1ac}
+.stgbadge{display:inline-block;flex:none;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.stgbadge.sm{padding:1px 6px;font-size:10.5px;font-weight:500}
+.relh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.reldate{margin-left:auto;font-size:11.5px;font-weight:400;color:#9aa1ac}
+.rellink{font-size:11.5px;font-weight:500;color:#3b5bfa;text-decoration:none}
+.rellink:hover{text-decoration:underline}
+.vtag.cur{text-decoration:none}
+

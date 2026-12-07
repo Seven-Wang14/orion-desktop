@@ -1,73 +1,60 @@
-# 免责声明 / Disclaimer
+# 免责声明
 
-本文件是 Orion 使用条款的完整免责部分。使用本软件即表示你已阅读并同意以下内容。
+**生效日期：2026-12-07　｜　适用于 Orion 桌面客户端与 Android 客户端**
 
-This file contains the full disclaimer for Orion. By using this software you confirm that you have read and accepted it.
+使用本软件即表示你已阅读并同意以下内容。
 
-## 中文
+## 一、这不是任何 AI 公司的产品
 
-### 1. 软件性质
+Orion 由个人独立开发，只负责把你自行填写的接口地址与 API Key 连接起来，或者在本机加载你自己下载的模型文件。
 
-Orion 是个人开发的本地桌面客户端，仅用于连接你本人选择的 AI 服务接口。本软件与深度求索（DeepSeek）及其关联主体没有任何隶属、代理、合作或背书关系，不是官方客户端，也不代表其立场。软件中出现的第三方名称与模型标识仅用于说明所调用的接口，相关权利归各自权利人所有。
+Orion 与深度求索（DeepSeek）、OpenAI、Anthropic、Google、阿里、月之暗面、智谱等**任何 AI 厂商**，以及它们在中国境内外的**子公司、关联公司、合资公司与代理商**，均不存在隶属、代理、授权、赞助或合作关系，也不代表其中任何一方的立场、观点或官方口径。
 
-### 2. 无担保
+界面与文档中出现的第三方名称、模型标识，只用于说明你调用了哪一家的接口或模型。相关商标、名称与标识权利归各自权利人所有。
 
-本软件按"现状"提供，不附带任何明示或暗示的担保，包括但不限于适销性、特定用途适用性、不侵权与无错误。作者不保证模型输出的准确性、完整性或可用性，也不保证软件不间断、无缺陷或与任何特定服务兼容。
+## 二、接口、费用与可用性
 
-### 3. 本机操作风险
+- 接口地址可自行修改。只要对方兼容 OpenAI 的 `/chat/completions` 协议即可使用；能否连通、返回什么内容，由你选择的服务商决定，作者不做可用性承诺。
+- API Key 仅保存在本机的 `%APPDATA%\Orion`（桌面端）或应用私有存储（Android 端），不上传，也不经过作者的任何服务器。
+- 云端模型的费用由你与对应服务商结算，作者不代收、不转售、不提供额度。
+- 余额、token 数与花费均为按接口返回值换算的估算，**以服务商账单为准**。
+- 本地模型在你自己电脑上运行，不联网、不计费；输出质量取决于你下载的模型文件本身。
 
-「工作任务」具备在本机执行命令、修改文件、截屏、操作鼠标键盘与启动程序的能力。一旦切换到「完全访问」，模型可以执行任意 PowerShell 命令、读写工作区之外的文件、修改系统设置、删除数据、安装或卸载软件、操作你的桌面会话。由此造成的任何数据丢失、系统损坏、账号异常、业务中断或第三方损失，全部由使用者自行承担。作者不承担任何责任。
+## 三、数据处理
 
-### 4. 费用
+- 对话记录、工作任务与设置项默认保存在本机，卸载默认不删除。
+- 你发送的文字、图片与文件会提交给你配置的服务商处理，请遵守该服务商的条款与隐私政策。
+- 附件识别、语音识别、语音合成会把对应内容上传给接口方。涉密、敏感或个人隐私内容请勿提交。
 
-接口调用产生的费用由你自行承担。余额与 token 数为按接口返回值换算的估算，最终以服务商账单为准。作者不参与你的账号、支付与计费。
+## 四、本机操作与风险
 
-### 5. 内容与合规
+「工作任务」可在本机执行命令、修改文件、截屏、操作鼠标与键盘，属于高风险功能。
 
-你需自行确保输入内容与生成内容符合所在地区法律法规及服务商条款。因违法、侵权、泄密或违反服务商政策导致的封禁、罚款或法律责任，由使用者承担。
+- 默认只开放工作区写入与安全命令；越权读写与危险命令（关机、格式化、批量删除、注册表删除等）会被主进程直接拒绝。
+- 切换到「完全访问」后，模型可以执行任意 PowerShell 命令、读写工作区之外的文件、启动程序并操作桌面。由此产生的一切后果（数据被覆盖、软件被卸载、系统设置被修改等）**由使用者自行承担**。
+- 执行前请确认任务描述准确；涉及删除、移动、覆盖的操作，先让任务做只读探查，核对路径后再授权写入。
+- 不要把 API Key、密码、证件号等敏感信息写进交给任务的命令或文件里。
 
-### 6. 数据
+## 五、免责
 
-对话记录、任务记录与 API Key 默认保存在本机 `%APPDATA%\Orion`。你发送的文字、图片、附件会提交给你配置的接口服务商处理，适用该服务商的隐私政策。作者不收集、不上传这些数据，也无法访问。请勿在任务中写入密码、证件号等敏感信息。
+本软件按现状（AS IS）提供，不附带任何明示或暗示的担保，包括但不限于适销性、特定用途适用性、不侵权与无错误。作者不保证模型输出的准确性、完整性或可用性，也不保证软件不间断、无缺陷或与任何特定服务兼容。
 
-### 7. 责任限制
+因接口变更、网络故障、余额不足、内容违规、模型幻觉或第三方服务中断所导致的任何直接或间接损失，由使用者自行承担。使用前请自行评估所在地区的法律与合规要求。
 
-在适用法律允许的最大范围内，作者对因使用或无法使用本软件而产生的任何直接、间接、附带、特殊、惩罚性或后果性损害不承担责任，即使已被告知发生此类损害的可能性。
+## 六、变更
 
-### 8. 条款变更
+功能或条款的调整会在客户端的「更新说明」中注明；继续使用即视为接受更新后的条款。
 
-功能或条款调整会在「更新说明」中注明；继续使用即视为接受更新后的条款。若不同意，请停止使用并卸载。
+---
 
 ## English
 
-### 1. Nature of the software
+**Effective 2026-12-07. Applies to the Orion desktop and Android clients.**
 
-Orion is a locally built desktop client that connects only to the AI API you configure. It has no affiliation, agency, partnership or endorsement relationship with DeepSeek or its affiliates. It is not an official client and does not represent their positions. Third-party names and model identifiers are used solely to describe the APIs being called; all rights remain with their owners.
+Orion is an independent, personally developed client. It only connects the endpoint and API key you provide, or runs a model file you downloaded locally.
 
-### 2. No warranty
+**It has no affiliation, agency, authorization, sponsorship or partnership with DeepSeek, OpenAI, Anthropic, Google, Alibaba, Moonshot, Zhipu, or any of their subsidiaries, affiliates or resellers anywhere in the world**, and does not represent the position of any of them. Third-party names shown in the interface describe the model you are calling; all trademarks remain with their owners.
 
-The software is provided "AS IS", without warranty of any kind, express or implied, including but not limited to merchantability, fitness for a particular purpose, non-infringement and freedom from errors. The author does not guarantee the accuracy, completeness or usability of model output, nor uninterrupted or defect-free operation, nor compatibility with any specific service.
+The software is provided **as is**, without warranty of any kind, express or implied. You are responsible for API costs, for the commands and file operations you authorize, and for complying with the laws of your jurisdiction. API keys are stored locally only and are never transmitted to the author.
 
-### 3. Local execution risk
-
-The Work Task agent can run commands, modify files, capture the screen, control the mouse and keyboard, and launch programs on this machine. Under "Full access", the model may execute arbitrary PowerShell commands, read or write files outside the workspace, change system settings, delete data, install or uninstall software, and control your desktop session. Any data loss, system damage, account issue, business interruption or third-party loss caused by this is borne entirely by the user. The author accepts no liability.
-
-### 4. Costs
-
-API usage costs are yours. Balance and token figures are estimates derived from API responses; the provider's invoice prevails. The author is not involved in your account, payment or billing.
-
-### 5. Content and compliance
-
-You are responsible for ensuring that inputs and outputs comply with the laws of your jurisdiction and the provider's terms. Bans, fines or legal liability resulting from unlawful, infringing, leaked or policy-violating content are borne by the user.
-
-### 6. Data
-
-Chat history, task history and the API key are stored locally in `%APPDATA%\Orion` by default. Text, images and attachments you send are submitted to the API provider you configure and are subject to that provider's privacy policy. The author does not collect, upload or have access to this data. Do not put passwords, identity numbers or other secrets into task inputs.
-
-### 7. Limitation of liability
-
-To the maximum extent permitted by applicable law, the author shall not be liable for any direct, indirect, incidental, special, punitive or consequential damages arising from the use or inability to use this software, even if advised of the possibility of such damages.
-
-### 8. Changes
-
-Functional or terms changes are noted in the in-app release notes; continued use constitutes acceptance. If you disagree, stop using the software and uninstall it.
+Continued use after a change to these terms constitutes acceptance.

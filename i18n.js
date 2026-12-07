@@ -897,6 +897,8 @@ function applyLang(code) {
   if (typeof renderChat === 'function') renderChat();
   if (window.renderTop) renderTop();
   if (window.syncHero) syncHero();
+  if (typeof renderReleaseDoc === 'function') renderReleaseDoc();
+  if (typeof renderTermsDoc === 'function') renderTermsDoc();
 }
 
 function syncHero() {

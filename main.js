@@ -518,7 +518,7 @@ else {
     const ext = path.join(BASE, 'index.html');
     const inside = path.join(app.getAppPath(), 'index.html');
     const target = fs.existsSync(ext) ? ext : inside;
-    win.loadFile(target);
+    win.loadFile(target, process.env.ORION_PANE ? { hash: String(process.env.ORION_PANE) } : undefined);
     win.once('ready-to-show', () => { try { win.show(); } catch (e) {} });
     // 兜底：页面迟迟不 ready 也把窗口显示出来，避免用户以为没启动而反复双击
     setTimeout(() => { try { if (win && !win.isDestroyed() && !win.isVisible()) win.show(); } catch (e) {} }, 2500);
@@ -531,7 +531,7 @@ else {
             fs.writeFileSync(process.env.DS_SHOT, img.toPNG());
             app.quit();
           }).catch((er) => { console.error(er); app.quit(); });
-        }, 1200);
+        }, parseInt(process.env.DS_SHOT_DELAY || '1200', 10));
       });
     }
 
@@ -563,3 +563,193 @@ else {
 
 
 
+
+
+/* ================= 本地模型 · 内置推理引擎 ================= */
+const http = require('http');
+const os = require('os');
+
+const LOCAL_DIR = path.join(DATA, 'local');
+const LSRV_DIR = path.join(LOCAL_DIR, 'srv');
+const LMOD_DIR = path.join(LOCAL_DIR, 'models');
+const LPORT = 47113;
+const LSRV_URL = 'https://gh-proxy.com/https://github.com/ggml-org/llama.cpp/releases/download/b13044/llama-b13044-bin-win-cpu-x64.zip';
+const LMODELS = {
+  'qwen2.5-1.5b-instruct-q4_k_m.gguf': {
+    name: 'Qwen2.5-1.5B', desc: '1.1 GB · 日常问答够用', url: 'https://modelscope.cn/models/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/master/qwen2.5-1.5b-instruct-q4_k_m.gguf',
+  },
+  'qwen2.5-0.5b-instruct-q4_k_m.gguf': {
+    name: 'Qwen2.5-0.5B', desc: '0.4 GB · 最省内存，能力偏弱', url: 'https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/master/qwen2.5-0.5b-instruct-q4_k_m.gguf',
+  },
+  'qwen2.5-3b-instruct-q4_k_m.gguf': {
+    name: 'Qwen2.5-3B', desc: '2.0 GB · 质量更好，内存占用高', url: 'https://modelscope.cn/models/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/master/qwen2.5-3b-instruct-q4_k_m.gguf',
+  },
+};
+
+let lproc = null, lready = false, ldown = '';
+
+function lsend(p) {
+  try { if (win && !win.isDestroyed()) win.webContents.send('orion:local:progress', p); } catch (e) {}
+}
+
+function dlFile(url, dest, tag, redirects) {
+  if (redirects == null) redirects = 6;
+  return new Promise((resolve, reject) => {
+    let u;
+    try { u = new URL(url); } catch (e) { return reject(new Error('地址无效')); }
+    const mod = u.protocol === 'http:' ? http : require('https');
+    const req = mod.get(u, { headers: { 'User-Agent': 'Mozilla/5.0 Orion' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects > 0) {
+        res.resume();
+        return resolve(dlFile(new URL(res.headers.location, u).toString(), dest, tag, redirects - 1));
+      }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
+      const total = parseInt(res.headers['content-length'] || '0', 10);
+      let got = 0, last = 0;
+      const tmp = dest + '.part';
+      try { fs.mkdirSync(path.dirname(dest), { recursive: true }); } catch (e) {}
+      const ws = fs.createWriteStream(tmp);
+      res.on('data', (b) => {
+        got += b.length;
+        const now = Date.now();
+        if (now - last > 400) { last = now; lsend({ tag, cur: got, total }); }
+      });
+      res.on('error', (e) => { try { ws.destroy(); } catch (er) {} reject(e); });
+      ws.on('error', reject);
+      ws.on('finish', () => {
+        try { fs.renameSync(tmp, dest); } catch (e) { return reject(e); }
+        lsend({ tag, cur: got, total: got || got });
+        resolve(dest);
+      });
+      res.pipe(ws);
+    });
+    req.on('error', reject);
+    req.setTimeout(45000, () => { try { req.destroy(); } catch (e) {} reject(new Error('连接超时')); });
+  });
+}
+
+function srvExe() { return path.join(LSRV_DIR, 'llama-server.exe'); }
+function srvReady() { try { return fs.existsSync(srvExe()); } catch (e) { return false; } }
+function listModels() {
+  try {
+    return fs.readdirSync(LMOD_DIR).filter((f) => /\.gguf$/i.test(f)).map((f) => {
+      let size = 0;
+      try { size = fs.statSync(path.join(LMOD_DIR, f)).size; } catch (e) {}
+      return { file: f, size };
+    });
+  } catch (e) { return []; }
+}
+
+function lstop() {
+  const p = lproc;
+  lproc = null; lready = false;
+  if (!p) return;
+  try { spawn(TASKKILL, ['/PID', String(p.pid), '/T', '/F'], { windowsHide: true }); } catch (e) {}
+}
+
+function lhealth() {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port: LPORT, path: '/health', timeout: 1500 }, (res) => {
+      res.resume(); resolve(res.statusCode === 200);
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { try { req.destroy(); } catch (e) {} resolve(false); });
+  });
+}
+
+ipcMain.handle('orion:local:status', () => ({
+  srv: srvReady(),
+  models: listModels(),
+  catalog: Object.keys(LMODELS).map((k) => ({ file: k, name: LMODELS[k].name, desc: LMODELS[k].desc })),
+  running: !!lproc,
+  ready: lready,
+  downloading: ldown,
+  port: LPORT,
+  dir: LOCAL_DIR,
+}));
+
+ipcMain.handle('orion:local:srv', async () => {
+  if (ldown) return { ok: false, msg: '已有下载正在进行' };
+  if (srvReady()) return { ok: true, msg: '引擎已就绪' };
+  ldown = 'srv';
+  const zip = path.join(LOCAL_DIR, 'llama.zip');
+  try {
+    lsend({ tag: 'srv', msg: '正在下载推理引擎', cur: 0, total: 0 });
+    await dlFile(LSRV_URL, zip, 'srv');
+    lsend({ tag: 'srv', msg: '正在解压', cur: 1, total: 1 });
+    const r = await runPwsh('Expand-Archive -LiteralPath "' + zip + '" -DestinationPath "' + LSRV_DIR + '" -Force', { timeoutMs: 180000 });
+    if (!r.ok) throw new Error('解压失败：' + r.output.slice(0, 160));
+    try { fs.rmSync(zip, { force: true }); } catch (e) {}
+    ldown = '';
+    lsend({ tag: 'srv', done: true, msg: '引擎就绪' });
+    return { ok: true, msg: '引擎已安装' };
+  } catch (e) {
+    ldown = '';
+    lsend({ tag: 'srv', err: e.message || String(e) });
+    return { ok: false, msg: '下载失败：' + (e.message || e) };
+  }
+});
+
+ipcMain.handle('orion:local:model', async (e, { file } = {}) => {
+  if (ldown) return { ok: false, msg: '已有下载正在进行' };
+  const meta = LMODELS[String(file || '')];
+  if (!meta) return { ok: false, msg: '未知模型' };
+  const dest = path.join(LMOD_DIR, file);
+  if (fs.existsSync(dest)) return { ok: true, msg: '模型已存在' };
+  ldown = file;
+  try {
+    lsend({ tag: file, msg: '正在下载 ' + meta.name, cur: 0, total: 0 });
+    await dlFile(meta.url, dest, file);
+    ldown = '';
+    lsend({ tag: file, done: true, msg: meta.name + ' 下载完成' });
+    return { ok: true, msg: '模型已下载' };
+  } catch (er) {
+    ldown = '';
+    lsend({ tag: file, err: er.message || String(er) });
+    return { ok: false, msg: '下载失败：' + (er.message || er) };
+  }
+});
+
+ipcMain.handle('orion:local:del', (e, { file } = {}) => {
+  try {
+    const p = path.join(LMOD_DIR, String(file || ''));
+    if (!fs.existsSync(p)) return { ok: false, msg: '文件不存在' };
+    if (lproc) return { ok: false, msg: '请先停止本地模型' };
+    fs.rmSync(p, { force: true });
+    return { ok: true };
+  } catch (er) { return { ok: false, msg: er.message }; }
+});
+
+ipcMain.handle('orion:local:start', async (e, { file } = {}) => {
+  if (lproc) return { ok: true, port: LPORT };
+  if (!srvReady()) return { ok: false, msg: '推理引擎还没安装' };
+  const mp = path.join(LMOD_DIR, String(file || ''));
+  if (!fs.existsSync(mp)) return { ok: false, msg: '模型文件不存在' };
+  const cores = Math.max(2, Math.min(10, (os.cpus() || []).length - 1));
+  try {
+    lproc = spawn(srvExe(), ['--model', mp, '--host', '127.0.0.1', '--port', String(LPORT),
+      '-c', '8192', '-t', String(cores)], { cwd: LSRV_DIR, windowsHide: true });
+  } catch (er) { lproc = null; return { ok: false, msg: er.message }; }
+  let tail = '';
+  lproc.stdout.on('data', (b) => { tail = (tail + b.toString()).slice(-1500); });
+  lproc.stderr.on('data', (b) => { tail = (tail + b.toString()).slice(-1500); });
+  lproc.on('error', (er) => { lsend({ tag: 'run', err: er.message }); lproc = null; });
+  lproc.on('exit', (code) => {
+    lproc = null; lready = false;
+    lsend({ tag: 'run', err: '本地模型已退出（code ' + code + '）' });
+  });
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    if (!lproc) {
+      const cm = (tail.match(/error[:\s].{0,140}/i) || [])[0] || tail.slice(-160);
+      return { ok: false, msg: '启动失败：' + cm };
+    }
+    if (await lhealth()) { lready = true; lsend({ tag: 'run', done: true, msg: '本地模型已就绪' }); return { ok: true, port: LPORT }; }
+  }
+  lstop();
+  return { ok: false, msg: '启动超时（30 秒）' };
+});
+
+ipcMain.handle('orion:local:stop', () => { lstop(); return { ok: true }; });
+
+app.on('before-quit', lstop);

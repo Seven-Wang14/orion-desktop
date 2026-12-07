@@ -321,6 +321,14 @@ function fmtTime(ts) {
 }
 
 function renderQuota() {
+  if (typeof store !== 'undefined' && store.mode === 'local') {
+    if ($('#qMoney')) $('#qMoney').textContent = '本地';
+    if ($('#qTok')) { $('#qTok').textContent = '本机推理 · 不计费'; $('#qTok').title = '本地模型不消耗 API 额度'; }
+    if ($('#balNum')) $('#balNum').textContent = '—';
+    if ($('#balTok')) $('#balTok').textContent = '本机推理 · 不消耗额度';
+    if ($('#balTime')) $('#balTime').textContent = '本地模式';
+    return;
+  }
   const b = store.balance || 0;
   const txt = t('tk.approx', { n: fmtTok(tokenOf(b)) });
   $('#qMoney').textContent = '¥ ' + b.toFixed(2);
@@ -336,6 +344,13 @@ function renderQuota() {
 
 async function fetchBalance(silent) {
   const st = $('#balState'), btn = $('#balSyncBtn');
+  if (typeof store !== 'undefined' && store.mode === 'local') {
+    if (st) { st.style.color = 'var(--muted)'; st.textContent = '本地模型不计费'; }
+    if ($('#balNum')) $('#balNum').textContent = '0.00';
+    if ($('#balTok')) $('#balTok').textContent = '本机推理 · 不消耗额度';
+    if (btn) btn.disabled = false;
+    return null;
+  }
   const key = (store.key || '').trim();
   if (!key) {
     if (st) { st.style.color = 'var(--muted)'; st.textContent = t('bal.nokey'); }
@@ -392,10 +407,13 @@ function applyTheme() {
 function switchPane(name) {
   $$('.nav').forEach((b) => b.classList.toggle('on', b.dataset.pane === name));
   $$('.pane').forEach((p) => p.classList.toggle('on', p.id === 'pane' + name.charAt(0).toUpperCase() + name.slice(1)));
+  if (name === 'release' && typeof renderReleaseDoc === 'function') renderReleaseDoc();
+  if (name === 'terms' && typeof renderTermsDoc === 'function') renderTermsDoc();
 }
 function openSettings(tip, pane) {
   $('#keyInput').value = store.key || '';
   $('#baseInput').value = store.base || 'https://api.deepseek.com';
+  if (typeof renderModelSelect === 'function') renderModelSelect();
   $('#modelSel').value = store.model || 'deepseek-chat';
   if ($('#langSel')) $('#langSel').value = I18N[store.lang] ? store.lang : 'zh';
   if ($('#ctxSel')) $('#ctxSel').value = String(typeof store.ctx === 'number' ? store.ctx : 12);

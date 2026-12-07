@@ -7,6 +7,14 @@ const ORION_SYS = '你是 Orion，一个个人开源的 AI 客户端，不是公
 
 
 
+const ORION_SYS_LOCAL = '你是 Orion，一个个人开源的 AI 客户端，当前运行在用户自己电脑上的本地模型（Qwen2.5 系列），不联网、不消耗 API 额度。' +
+  '自我介绍时说「我是 Orion，正在本地模型上运行」，不要声称接入 DeepSeek 或任何云服务。能力有限时要坦率说明。' +
+  '输出代码必须用三个反引号代码块，首行标注语言（如 cpp、java、html、js、python、css、sql），便于前端上高亮。';
+
+function sysPrompt() {
+  return (typeof store !== 'undefined' && store.mode === 'local') ? ORION_SYS_LOCAL : ORION_SYS;
+}
+
 function errText(status, body) {
   let detail = '';
   try { const j = JSON.parse(body); detail = (j.error && (j.error.message || j.error.code)) || ''; }
@@ -97,6 +105,7 @@ function readImage(file) {
 function apiBase() { return (store.base || 'https://api.deepseek.com').replace(/\/+$/, ''); }
 
 async function ocrAttach(a) {
+  if (store.mode === 'local') throw new Error('本地模型不支持图片识别，切回云端再用');
   const fd = new FormData();
   fd.append('purpose', 'text_recognition');
   const f = a.file || a.blob;
@@ -122,6 +131,7 @@ async function ocrAttach(a) {
 
 
 async function webSearch(q) {
+  if (store.mode === 'local') throw new Error('本地模型不支持联网搜索，切回云端再用');
   const res = await fetch(apiBase() + '/v1/tools/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + store.key },
@@ -366,6 +376,13 @@ async function send(text, opts) {
   }
   if ((!text && !atts.length) || busy.on) return;
   if (!store.key) { openSettings(t('toast.needKeySend'), 'general'); return; }
+  if (store.mode === 'local' && window.orion && window.orion.localStart && !locSt.ready) {
+    setBusy(true); toast('正在启动本地模型…');
+    const lr = await window.orion.localStart(store.localModel);
+    setBusy(false);
+    if (!lr.ok) { toast(lr.msg || '本地模型启动失败'); return; }
+    await locRefresh();
+  }
 
   const workTarget = (typeof isWorkConv === 'function' && isWorkConv(cur())) || store.pendingKind === 'task';
   if (workTarget && text) {
@@ -457,7 +474,7 @@ async function send(text, opts) {
   setBusy(true);
 
   
-  const CTX_CHARS = 24000;
+  const CTX_CHARS = store.mode === 'local' ? 3600 : 24000;
   const rounds = typeof store.ctx === 'number' && store.ctx > 0 ? store.ctx : 0;
   let src = conv.messages.slice(0, -1);
   if (rounds) src = src.slice(-(rounds * 2));
@@ -497,7 +514,7 @@ async function send(text, opts) {
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + store.key },
       body: JSON.stringify({
         model: store.model,
-        messages: [{ role: 'system', content: ORION_SYS }].concat(history),
+        messages: [{ role: 'system', content: sysPrompt() }].concat(history),
         stream: true,
         stream_options: { include_usage: true },
       }),
@@ -586,6 +603,7 @@ $('#stopBtn').addEventListener('click', () => { if (busy.ctrl) busy.ctrl.abort()
 
 $('#micBtn').addEventListener('click', toggleRec);
 $('#webPill').addEventListener('click', () => {
+  if (isLocalMode()) return;
   store.web = !store.web;
   save();
   $('#webPill').classList.toggle('on', !!store.web);
@@ -693,12 +711,24 @@ $('#clearBtn').addEventListener('click', () => {
 });
 
 $('#thinkPill').addEventListener('click', () => {
+  if (isLocalMode()) {
+    toast(localThinkable() ? '这个本地模型本身就是推理模型，直接提问就行' : '当前本地模型没有思考模式，切到 DeepSeek-R1 再用');
+    return;
+  }
   store.model = store.model === 'deepseek-reasoner' ? 'deepseek-chat' : 'deepseek-reasoner';
   save(); renderTop();
 });
 
 
 $('#apiBtn').addEventListener('click', () => openSettings('', 'token'));
+if ($('#brandHome')) {
+  $('#brandHome').addEventListener('click', () => {
+    var url = (typeof ORION_SITE !== 'undefined') ? ORION_SITE : 'https://seven-wang14.github.io/orion-desktop/';
+    if (window.orion && window.orion.openExt) window.orion.openExt(url);
+    else window.open(url, '_blank');
+  });
+  $('#brandHome').style.cursor = 'pointer';
+}
 $('#setDots').addEventListener('click', (e) => { e.stopPropagation(); openSettings('', 'token'); });
 $('#setBtn').addEventListener('click', () => openSettings('', 'token'));
 $('#closeX').addEventListener('click', closeSettings);
@@ -744,11 +774,58 @@ $$('.nav').forEach((b) => b.addEventListener('click', () => {
 }));
 
 
-$('#keyInput').addEventListener('change', () => { store.key = $('#keyInput').value.trim(); save(); });
-$('#baseInput').addEventListener('change', () => {
-  store.base = $('#baseInput').value.trim() || 'https://api.deepseek.com'; save();
+$('#keyInput').addEventListener('change', () => {
+  if (isLocalMode()) { toast('本地模式不使用 API Key，关掉「使用本地模型对话」再填'); $('#keyInput').value = 'orion-local'; return; }
+  store.key = $('#keyInput').value.trim(); save();
 });
-$('#modelSel').addEventListener('change', () => { store.model = $('#modelSel').value; save(); renderTop(); });
+$('#baseInput').addEventListener('change', () => {
+  if (isLocalMode()) { toast('本地模式由引擎接管地址'); $('#baseInput').value = store.base; return; }
+  store.base = $('#baseInput').value.trim() || 'https://api.deepseek.com';
+  store.apiModels = [];
+  save();
+  renderModelSelect(); applyCaps(); renderTop();
+});
+
+/* 任意 OpenAI 兼容接口：从 /models 拉取，或手填模型名 */
+function pullModelList() {
+  var st = $('#pullState');
+  var base = String(store.base || '').replace(/\/+$/, '');
+  var key = String(store.key || '').trim();
+  if (!key) { if (st) st.textContent = '先填 API Key'; return; }
+  if (st) st.textContent = '读取中…';
+  fetch(base + '/models', { headers: { Authorization: 'Bearer ' + key } })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var arr = (j && (j.data || j.models)) || [];
+      var list = arr.map(function (m) {
+        var id = typeof m === 'string' ? m : (m.id || m.name || '');
+        return id ? { n: id, v: id } : null;
+      }).filter(Boolean);
+      if (!list.length) { if (st) st.textContent = '接口没有返回模型列表，可直接在上面手填模型名'; return; }
+      store.apiModels = list;
+      if (!list.some(function (m) { return m.v === store.model; })) { store.model = list[0].v; }
+      save();
+      renderModelSelect(); applyCaps(); renderTop();
+      if (st) st.textContent = '读到 ' + list.length + ' 个模型';
+    })
+    .catch(function (e) {
+      if (st) st.textContent = '读取失败：' + (e && e.message ? e.message : '网络错误') + '，可直接手填模型名';
+    });
+}
+if ($('#pullModels')) $('#pullModels').addEventListener('click', pullModelList);
+if ($('#customModel')) {
+  $('#customModel').value = (store.apiModels && store.apiModels.length === 0 && !isDeepSeekBase()) ? (store.model || '') : '';
+  $('#customModel').addEventListener('change', function () {
+    var v = this.value.trim();
+    if (!v) return;
+    if (!store.apiModels) store.apiModels = [];
+    if (!store.apiModels.some(function (m) { return m.v === v; })) store.apiModels.push({ n: v, v: v });
+    store.model = v;
+    save(); renderModelSelect(); applyCaps(); renderTop();
+    if ($('#pullState')) $('#pullState').textContent = '已使用 ' + v;
+  });
+}
+$('#modelSel').addEventListener('change', () => { pickModel($('#modelSel').value); });
 if ($('#langSel')) {
   $('#langSel').addEventListener('change', () => {
     store.lang = $('#langSel').value || 'zh';
@@ -1040,6 +1117,14 @@ if (window.orion && window.orion.onDiff) {
 window.__katexReady = function () { if (window.katex) renderChat(); };
 function __initOrion() {
   applyTheme();
+  /* 默认模型：配了 API Key 就走 API，只有用户主动选了本地才留在本地 */
+  if (store.mode === 'local' && String(store._cloud && store._cloud.key || store.key || '').trim() && !store.localModel) {
+    store.mode = 'cloud';
+  }
+  if (store.mode !== 'local' && !String(store.model || '').trim()) {
+    store.model = isDeepSeekBase() ? 'deepseek-chat' : (((store.apiModels || [])[0] || {}).v || 'deepseek-chat');
+    save();
+  }
   applyLang(store.lang || 'zh');
   if (window.matchMedia) {
     const mq = matchMedia('(prefers-color-scheme: dark)');
@@ -1070,15 +1155,150 @@ function __initOrion() {
   if (!store.key) setTimeout(() => openSettings(t('toast.needKeyStart'), 'general'), 700);
 }
 
-/* 模型清单（与手机版同一份）：DeepSeek 官方发布过的全部版本都列出来。
-   只有 DeepSeek-V3 / R1 开放了 API，其余仅展示、标「未接入」。 */
-var MODEL_GROUPS = [
-  { g: '对话', l: [ { n: 'DeepSeek-V3', v: 'deepseek-chat', d: t('model.v3d') } ]},
-  { g: '推理', l: [ { n: 'DeepSeek-R1', v: 'deepseek-reasoner', d: t('model.r1d') } ]}
-];
+/* 模型清单：填了 API Key 才出现 DeepSeek 一组，本地模型实时取自已下载的 gguf */
 var MODEL_NOAPI = '官方未接入 API';
 var HOME_MODELS = [];
-MODEL_GROUPS.forEach(function (g) { g.l.forEach(function (m) { HOME_MODELS.push(m); }); });
+var CLOUD_MODELS = [
+  { n: 'DeepSeek-V3', v: 'deepseek-chat', d: t('model.v3d') },
+  { n: 'DeepSeek-R1', v: 'deepseek-reasoner', d: t('model.r1d') }
+];
+
+function cloudKey() {
+  if (store._cloud && store._cloud.key) return String(store._cloud.key).trim();
+  if (store.mode !== 'local') return String(store.key || '').trim();
+  return '';
+}
+function localFileOf(v) { return String(v || '').indexOf('local:') === 0 ? String(v).slice(6) : ''; }
+function localLabel(file) {
+  var c = ((typeof locSt !== 'undefined' && locSt.catalog) || []).filter(function (x) { return x.file === file; })[0];
+  return c ? c.name : String(file || '').replace(/\.gguf$/i, '');
+}
+function isDeepSeekBase() {
+  var b = String(store.base || '');
+  return !b || /deepseek\.com/i.test(b);
+}
+function modelGroups() {
+  var gs = [];
+  if (cloudKey()) {
+    if (isDeepSeekBase()) {
+      gs.push({ g: 'DeepSeek', l: CLOUD_MODELS.slice() });
+    } else {
+      var host = '接口模型';
+      try { host = new URL(store.base).host; } catch (e) {}
+      var list = (store.apiModels || []).slice();
+      if (!list.length && store.model) list = [{ n: store.model, v: store.model }];
+      if (list.length) {
+        gs.push({ g: host, l: list.map(function (m) { return { n: m.n || m.v, v: m.v, d: '' }; }) });
+      }
+    }
+  }
+  if (typeof locSt !== 'undefined' && locSt.models && locSt.models.length) {
+    gs.push({
+      g: '本地模型', l: locSt.models.map(function (m) {
+        return { n: localLabel(m.file), v: 'local:' + m.file, d: '本机 · ' + locSize(m.size) };
+      })
+    });
+  }
+  return gs;
+}
+function allModels() {
+  var out = [];
+  modelGroups().forEach(function (g) { g.l.forEach(function (m) { out.push(m); }); });
+  return out;
+}
+function localThinkable() {
+  var f = store.localModel || localFileOf(store.model);
+  return /(^|[^a-z])(r1|qwq|reason)/i.test(String(f || '')) || /distill/i.test(String(f || ''));
+}
+
+function pickModel(v) {
+  if (localFileOf(v)) {
+    store.localModel = localFileOf(v);
+    setLocalMode(true, true);
+    if ($('#locModel')) $('#locModel').value = store.localModel;
+    locRefresh();
+    return;
+  }
+  if (store.mode === 'local') {
+    store.mode = 'cloud';
+    if (store._cloud) {
+      store.base = store._cloud.base || 'https://api.deepseek.com';
+      store.key = store._cloud.key || '';
+      store._cloud = null;
+    }
+  }
+  store.model = v;
+  save();
+  if ($('#keyInput')) $('#keyInput').value = store.key || '';
+  if ($('#baseInput')) $('#baseInput').value = store.base || 'https://api.deepseek.com';
+  if ($('#modelSel')) $('#modelSel').value = v;
+  if ($('#locUse')) $('#locUse').checked = false;
+  applyCaps();
+  renderModelPill(); renderTop();
+  if (typeof fetchBalance === 'function') fetchBalance(true);
+  if (typeof renderQuota === 'function') renderQuota();
+}
+
+function applyCaps() {
+  var local = isLocalMode();
+  var thinkOk = local ? localThinkable() : isDeepSeekBase();
+  var webOk = !local;
+  var th = $('#thinkPill'), wb = $('#webPill');
+  if (th) {
+    th.classList.toggle('off', !thinkOk);
+    th.title = '';
+    th.dataset.lock = thinkOk ? '' : (local ? '这个本地模型没有思考模式' : '');
+  }
+  if (wb) {
+    wb.classList.toggle('off', !webOk);
+    wb.title = '';
+    wb.dataset.lock = webOk ? '' : '本地模型不能联网搜索';
+  }
+  syncLockTip(th); syncLockTip(wb);
+  document.body.classList.toggle('is-local', local);
+}
+
+/* 「不可用」自绘提示：替代浏览器原生 title */
+function lockTipEl() {
+  var el = document.getElementById('lockTip');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'lockTip';
+    el.className = 'tiplock';
+    el.innerHTML = '<span>不可用</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+      '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function syncLockTip(btn) {
+  if (!btn || btn.dataset.lockBound) return;
+  btn.dataset.lockBound = '1';
+  btn.addEventListener('mouseenter', function () {
+    if (!btn.classList.contains('off')) return;
+    var el = lockTipEl(), r = btn.getBoundingClientRect();
+    el.style.display = 'flex';
+    el.style.left = Math.round(r.left) + 'px';
+    el.style.top = Math.round(r.top - 36) + 'px';
+  });
+  btn.addEventListener('mouseleave', function () {
+    var el = document.getElementById('lockTip');
+    if (el) el.style.display = 'none';
+  });
+}
+
+function renderModelSelect() {
+  var sel = $('#modelSel');
+  if (!sel) return;
+  var gs = modelGroups();
+  var html = gs.map(function (g) {
+    return '<optgroup label="' + g.g + '">' + g.l.map(function (m) {
+      return '<option value="' + m.v + '">' + m.n + '</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+  sel.innerHTML = html || '<option value="">未配置模型</option>';
+  if (store.model) sel.value = store.model;
+}
 var HOME_MODES = {
   read: { n: t('p.readN'), d: t('p.readD') },
   workspace: { n: t('p.wsN'), d: t('p.wsD') },
@@ -1217,9 +1437,12 @@ function addWork() {
 }
 
 function renderModelPill() {
-  var m = HOME_MODELS.filter(function (x) { return x.v === store.model; })[0];
+  var m = allModels().filter(function (x) { return x.v === store.model; })[0];
   var t = $('#modelPillTxt');
-  if (t) t.textContent = m ? m.n : (store.model || 'DeepSeek');
+  if (t) {
+    t.textContent = m ? m.n
+      : (localFileOf(store.model) ? localLabel(localFileOf(store.model)) : (store.model || 'DeepSeek'));
+  }
 }
 
 function renderModePill() {
@@ -1243,23 +1466,23 @@ $('#modelPill').addEventListener('click', function () {
     hd.className = 'ohd';
     hd.textContent = t('model.menu');
     box.appendChild(hd);
-    MODEL_GROUPS.forEach(function (g) {
+    var gs = modelGroups();
+    if (!gs.length) {
+      var em = document.createElement('div');
+      em.className = 'osub';
+      em.style.padding = '6px 14px 10px';
+      em.style.whiteSpace = 'normal';
+      em.textContent = '还没有可用模型：先在设置里填 API Key，或者在「本地模型」里下载一个。';
+      box.appendChild(em);
+      return;
+    }
+    gs.forEach(function (g) {
       var gh = document.createElement('div');
       gh.className = 'ohd';
       gh.textContent = g.g;
       box.appendChild(gh);
       g.l.forEach(function (m) {
-        if (!m.v) {
-          menuItem(box, m.n, MODEL_NOAPI, function () { toast(m.n + ' ' + MODEL_NOAPI); }, false);
-          return;
-        }
-        menuItem(box, m.n, m.d, function () {
-          store.model = m.v;
-          save();
-          renderModelPill();
-          renderTop();
-          if ($('#modelSel')) $('#modelSel').value = m.v;
-        }, store.model === m.v);
+        menuItem(box, m.n, m.d, function () { pickModel(m.v); }, store.model === m.v);
       });
     });
   });
@@ -1428,6 +1651,190 @@ $('#wpClear').addEventListener('click', function () {
   save(); renderTasks();
   toast(t('toast.clearedN', { n: done }));
 });
+
+/* ================= 本地模型 · 内置推理引擎 ================= */
+var LPORT_DEF = 47113;
+var locSt = { srv: false, models: [], catalog: [], running: false, ready: false, port: LPORT_DEF };
+var locBusy = false;
+
+function hasLocal() { return !!(window.orion && window.orion.localStatus); }
+function isLocalMode() { return store.mode === 'local'; }
+function locSize(b) {
+  if (!b) return '—';
+  if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+  return Math.round(b / 1048576) + ' MB';
+}
+
+async function locRefresh() {
+  if (!hasLocal()) {
+    if ($('#locState')) $('#locState').textContent = '当前环境不支持';
+    if ($('#locSrvBtn')) $('#locSrvBtn').disabled = true;
+    return;
+  }
+  try { locSt = Object.assign(locSt, await window.orion.localStatus()); } catch (e) {}
+  if ($('#locSrv')) $('#locSrv').textContent = locSt.srv ? '已安装' : '未安装';
+  if ($('#locSrvBtn')) $('#locSrvBtn').textContent = locSt.srv ? '重装' : '安装';
+  if ($('#locState')) {
+    $('#locState').textContent = locSt.running
+      ? (locSt.ready ? '运行中 · 端口 ' + locSt.port : '启动中…')
+      : (locSt.srv ? '已停止' : '未安装');
+    $('#locState').style.color = locSt.ready ? 'var(--accent)' : '';
+  }
+  if ($('#locDir')) $('#locDir').textContent = locSt.dir || '';
+
+  var sel = $('#locModel');
+  if (sel) {
+    var have = {};
+    locSt.models.forEach(function (m) { have[m.file] = m; });
+    var opts = (locSt.catalog || []).map(function (c) {
+      var got = have[c.file];
+      return '<option value="' + c.file + '">' + c.name + (got
+        ? ' · 已下载 ' + locSize(got.size)
+        : ' · 未下载（' + c.desc + '）') + '</option>';
+    });
+    locSt.models.forEach(function (m) {
+      if (!(locSt.catalog || []).some(function (c) { return c.file === m.file; })) {
+        opts.push('<option value="' + m.file + '">' + m.file + ' · ' + locSize(m.size) + '</option>');
+      }
+    });
+    var keep = sel.value || store.localModel || '';
+    sel.innerHTML = opts.join('');
+    if (keep) { sel.value = keep; }
+    if (!sel.value && sel.options.length) sel.selectedIndex = 0;
+    var cur = sel.value;
+    if ($('#locDlBtn')) $('#locDlBtn').style.display = have[cur] ? 'none' : '';
+    if ($('#locDelBtn')) $('#locDelBtn').style.display = have[cur] ? '' : 'none';
+    if ($('#locModelHint')) {
+      $('#locModelHint').textContent = have[cur]
+        ? '已下载，共 ' + locSize(have[cur].size) + '。切换对话方式后即可使用。'
+        : '未下载。点右侧「下载」，文件只取一次，存在本机。';
+    }
+  }
+  if ($('#locUse')) $('#locUse').checked = isLocalMode();
+  if ($('#locStartBtn')) $('#locStartBtn').disabled = !(locSt.srv && locSt.models.length) || locSt.running;
+  if ($('#locStopBtn')) $('#locStopBtn').disabled = !locSt.running;
+  if (isLocalMode() && !localFileOf(store.model) && store.localModel) { store.model = 'local:' + store.localModel; save(); }
+  if (typeof renderModelSelect === 'function') renderModelSelect();
+  if (typeof renderModelPill === 'function') renderModelPill();
+  if (typeof applyCaps === 'function') applyCaps();
+}
+
+function locProg(p) {
+  if (!p) return;
+  var row = $('#locProgRow');
+  if (p.err) {
+    if (row) row.style.display = 'none';
+    locBusy = false;
+    toast('本地模型：' + p.err);
+    locRefresh();
+    return;
+  }
+  if (p.done) {
+    if (row) row.style.display = 'none';
+    locBusy = false;
+    if (p.msg) toast(p.msg);
+    locRefresh();
+    return;
+  }
+  if (!row) return;
+  row.style.display = '';
+  var pct = p.total ? Math.min(100, Math.round(p.cur / p.total * 100)) : 0;
+  if ($('#locProgBar')) $('#locProgBar').style.width = pct + '%';
+  if ($('#locProgTxt')) {
+    $('#locProgTxt').textContent = (p.msg ? p.msg + ' · ' : '')
+      + (p.total ? pct + '% · ' + locSize(p.cur) + ' / ' + locSize(p.total) : locSize(p.cur));
+  }
+}
+
+function setLocalMode(on, silent) {
+  if (on) {
+    if (!locSt.srv) { if (!silent) toast('先安装推理引擎'); if ($('#locUse')) $('#locUse').checked = false; return; }
+    if (!locSt.models.length) { if (!silent) toast('先下载一个本地模型'); if ($('#locUse')) $('#locUse').checked = false; return; }
+    var f = store.localModel;
+    if (!f || !locSt.models.some(function (m) { return m.file === f; })) f = (locSt.models[0] || {}).file;
+    if (store.mode !== 'local') store._cloud = { base: store.base, key: store.key, model: store.model };
+    store.mode = 'local';
+    store.localModel = f;
+    store.base = 'http://127.0.0.1:' + (locSt.port || LPORT_DEF) + '/v1';
+    store.key = 'orion-local';
+    store.model = 'local:' + f;
+    if (!locSt.running) {
+      toast('正在启动本地模型…');
+      window.orion.localStart(f).then(function (r) {
+        if (!r.ok) toast(r.msg || '启动失败');
+        locRefresh();
+      });
+    }
+  } else {
+    store.mode = 'cloud';
+    if (store._cloud) {
+      store.base = store._cloud.base || 'https://api.deepseek.com';
+      store.key = store._cloud.key || '';
+      store.model = store._cloud.model || 'deepseek-chat';
+      store._cloud = null;
+    }
+  }
+  save();
+  if ($('#keyInput')) $('#keyInput').value = store.mode === 'local' ? 'orion-local' : (store.key || '');
+  if ($('#baseInput')) $('#baseInput').value = store.base || '';
+  if ($('#modelSel')) $('#modelSel').value = store.model;
+  if (typeof renderTop === 'function') renderTop();
+  if (typeof renderModelPill === 'function') renderModelPill();
+  if ($('#locUse')) $('#locUse').checked = isLocalMode();
+  applyCaps();
+  renderModelSelect();
+  if (typeof fetchBalance === 'function') fetchBalance(true);
+  if (typeof renderQuota === 'function') renderQuota();
+}
+if ($('#locRefresh')) $('#locRefresh').addEventListener('click', function () { locRefresh(); toast('已刷新'); });
+if ($('#locSrvBtn')) $('#locSrvBtn').addEventListener('click', async function () {
+  if (locBusy) return toast('已有任务在进行');
+  locBusy = true;
+  var r = await window.orion.localSrv();
+  if (!r.ok) { locBusy = false; toast(r.msg || '安装失败'); }
+  locRefresh();
+});
+if ($('#locDlBtn')) $('#locDlBtn').addEventListener('click', async function () {
+  if (locBusy) return toast('已有任务在进行');
+  var f = $('#locModel').value;
+  if (!f) return;
+  locBusy = true;
+  var r = await window.orion.localModel(f);
+  if (!r.ok) { locBusy = false; toast(r.msg || '下载失败'); }
+  locRefresh();
+});
+if ($('#locDelBtn')) $('#locDelBtn').addEventListener('click', async function () {
+  var f = $('#locModel').value;
+  if (!f) return;
+  var r = await window.orion.localDel(f);
+  toast(r.ok ? '已删除 ' + f : (r.msg || '删除失败'));
+  locRefresh();
+});
+if ($('#locStartBtn')) $('#locStartBtn').addEventListener('click', async function () {
+  var f = $('#locModel').value;
+  if (!f) return toast('先选一个模型');
+  toast('正在启动本地模型…');
+  var r = await window.orion.localStart(f);
+  if (!r.ok) toast(r.msg || '启动失败');
+  locRefresh();
+});
+if ($('#locStopBtn')) $('#locStopBtn').addEventListener('click', async function () {
+  await window.orion.localStop();
+  toast('本地模型已停止');
+  locRefresh();
+});
+if ($('#locUse')) $('#locUse').addEventListener('change', function () { setLocalMode(this.checked); });
+if ($('#locModel')) $('#locModel').addEventListener('change', function () {
+  store.localModel = this.value; save(); locRefresh();
+});
+if (window.orion && window.orion.onLocal) window.orion.onLocal(locProg);
+if (document.querySelector('.nav[data-pane="local"]')) {
+  document.querySelector('.nav[data-pane="local"]').addEventListener('click', function () { locRefresh(); });
+}
+locRefresh();
+if (/^#(local|token|general|release|terms)$/.test(location.hash || '')) {
+  setTimeout(function () { openSettings('', location.hash.slice(1)); }, 500);
+}
 
 __initOrion();
 showChatV();
