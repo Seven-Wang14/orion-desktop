@@ -945,3 +945,40 @@ html[data-theme=dark] .doc ul li{color:#c3c9d4}
 
 .doc .vcur{font-size:11px;font-weight:500;color:#1f7a4d;background:rgba(31,122,77,.1);border-radius:4px;padding:1px 6px}
 .doc .vhead .vnum{font-size:13px;font-weight:600;color:#1b1f27;letter-spacing:0}
+
+/* ================= 动效统一：缓动曲线 + 面板/菜单/消息进出 ================= */
+:root{ --e:cubic-bezier(.2,.7,.3,1); --e-out:cubic-bezier(.16,1,.3,1); }
+*,*::before,*::after{ transition-timing-function:var(--e); }
+
+/* 设置面板：淡入 + 轻微上浮，不再瞬间弹出 */
+.mask{ display:flex; opacity:0; visibility:hidden; pointer-events:none;
+  transition:opacity .18s var(--e), visibility .18s var(--e); }
+.mask.on{ opacity:1; visibility:visible; pointer-events:auto; }
+.mask .dialog,.mask .agdlg{ transform:translateY(10px) scale(.985); opacity:.6;
+  transition:transform .26s var(--e-out), opacity .2s var(--e); }
+.mask.on .dialog,.mask.on .agdlg{ transform:none; opacity:1; }
+
+/* 设置内页切换 */
+.pane.on{ animation:paneIn .2s var(--e) both; }
+@keyframes paneIn{ from{ opacity:0; transform:translateY(3px) } to{ opacity:1; transform:none } }
+
+/* 下拉菜单：贴着触发点展开 */
+.omenu{ transform-origin:top center; animation:menuIn .15s var(--e-out) both; }
+@keyframes menuIn{ from{ opacity:0; transform:translateY(-5px) scale(.97) } to{ opacity:1; transform:none } }
+
+/* 新消息 */
+.msg{ animation:msgIn .24s var(--e-out) both; }
+@keyframes msgIn{ from{ opacity:0; transform:translateY(6px) } to{ opacity:1; transform:none } }
+
+/* 侧栏会话项 / 列表项 hover 收一点时间 */
+.item,.nav,.newbtn,.qcard,.pill{ transition-duration:.16s; }
+
+/* 底部胶囊选中态：颜色变化更柔和 */
+.pill{ transition:background .18s var(--e), color .18s var(--e), border-color .18s var(--e); }
+
+/* 侧滑来源面板（已有曲线，略微放长） */
+.wpanel{ transition:transform .26s var(--e-out) !important; }
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{ animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}

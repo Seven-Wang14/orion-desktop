@@ -1210,6 +1210,10 @@ function modelGroups() {
   var list = [];
   if (isDeepSeekBase()) {
     CLOUD_MODELS.forEach(function (m) { list.push({ n: m.n, v: m.v, d: m.d }); });
+    var cur = store.model;
+    if (cur && !localFileOf(cur) && !isLocalBase(cur) && !list.some(function (m) { return m.v === cur; })) {
+      list.push({ n: cur, v: cur, d: '' });
+    }
   } else {
     var api = (store.apiModels || []).slice();
     if (!api.length && store.model && !localFileOf(store.model) && !isLocalBase(store.model)) {
