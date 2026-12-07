@@ -3,114 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Orion — 桌面 AI 客户端</title>
-<meta name="description" content="Orion 是一个 Windows 桌面 AI 客户端。填自己的 API Key 或下载本地模型，直接对话。开源、MIT、非官方、无网页版。">
-<meta property="og:title" content="Orion — 桌面 AI 客户端">
-<meta property="og:description" content="填自己的 API Key，或下载本地模型直接对话。开源、MIT、非官方。">
+<title>Orion — AI 客户端</title>
+<meta name="description" content="Orion 是一个开源 AI 客户端，支持自定义 OpenAI 兼容接口、本地推理与工作区代理。Windows 与 Android。">
+<meta property="og:title" content="Orion — AI 客户端">
+<meta property="og:description" content="开源 AI 客户端。自定义接口、本地推理、工作区代理。">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/orion-mark.svg" type="image/svg+xml">
 <style>
 *,*::before,*::after{box-sizing:border-box}
 :root{
-  --ink:#0d1117; --ink2:#2b313b; --sub:#5b6472; --faint:#8b94a2;
-  --line:#e8eaee; --line2:#f1f3f5; --bg:#fff; --soft:#fafbfc;
-  --blue:#2f5bea; --blue-d:#2249c9;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --ink:#0b0d10; --ink2:#262b33; --sub:#5c6472; --faint:#8c94a1;
+  --line:#e6e8ec; --line2:#eff1f4; --bg:#fff; --soft:#fafafb; --code:#f4f5f7;
+  --accent:#2f5bea;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",
+    "Noto Sans SC","Noto Sans Arabic",sans-serif;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
 }
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
-  font-size:15px; line-height:1.7; -webkit-font-smoothing:antialiased;
-}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;
+  -webkit-font-smoothing:antialiased}
+[dir=rtl] body{text-align:right}
 a{color:inherit;text-decoration:none}
-code{font-family:var(--mono);font-size:.88em;background:var(--line2);padding:1px 5px;border-radius:4px;color:var(--ink2)}
-.wrap{max-width:1040px;margin:0 auto;padding:0 28px}
+code{font-family:var(--mono);font-size:.86em;background:var(--code);padding:2px 6px;border-radius:5px;color:var(--ink2)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
 @media(max-width:720px){.wrap{padding:0 20px}}
 
-/* 顶栏 */
-header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
-header .wrap{height:58px;display:flex;align-items:center;gap:26px}
-.mark{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14.5px;letter-spacing:-.01em}
-.mark img{width:19px;height:19px}
-header nav{display:flex;gap:22px;margin-left:auto;font-size:13.5px;color:var(--sub)}
+/* ---------- 顶栏 ---------- */
+header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.82);
+  backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line)}
+header .wrap{height:60px;display:flex;align-items:center;gap:28px}
+.mark{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14.5px;letter-spacing:-.01em;flex:none}
+.mark img{width:20px;height:20px;display:block}
+header nav{display:flex;gap:24px;font-size:13.5px;color:var(--sub)}
+header nav a{transition:color .15s}
 header nav a:hover{color:var(--ink)}
-.ver{font-family:var(--mono);font-size:11.5px;color:var(--faint);padding-left:22px;border-left:1px solid var(--line)}
-@media(max-width:760px){header nav{display:none}.ver{margin-left:auto;border:0;padding:0}}
+.hright{margin-left:auto;display:flex;align-items:center;gap:14px}
+.ver{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+.lang{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:#fff;border-radius:7px;
+  height:30px;padding:0 24px 0 9px;font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer;outline:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1 3.2 5 7l4-3.8' fill='none' stroke='%238c94a1' stroke-width='1.4' stroke-linecap='round'/></svg>");
+  background-repeat:no-repeat;background-position:right 8px center}
+.lang:hover{border-color:#cfd5e0}
+@media(max-width:860px){header nav{display:none}}
 
-/* Hero */
-.hero{padding:96px 0 72px;border-bottom:1px solid var(--line)}
-.hero h1{margin:0;font-size:52px;line-height:1.16;letter-spacing:-.028em;font-weight:640;max-width:19em}
-.hero p.lede{margin:22px 0 0;font-size:17px;line-height:1.7;color:var(--sub);max-width:34em}
-.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 20px;border-radius:8px;
-  border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:14px;font-weight:500;transition:border-color .14s,background .14s,color .14s}
-.btn:hover{border-color:#cfd6e2;color:var(--ink)}
+/* ---------- Hero ---------- */
+.hero{padding:92px 0 76px;border-bottom:1px solid var(--line)}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;
+  color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:4px 11px;margin-bottom:26px}
+.hero .eyebrow i{width:6px;height:6px;border-radius:50%;background:#22a06b;display:inline-block}
+.hero h1{margin:0;font-size:50px;line-height:1.14;letter-spacing:-.03em;font-weight:650;max-width:21em}
+.hero p.lede{margin:24px 0 0;font-size:17px;line-height:1.75;color:var(--sub);max-width:36em}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:36px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 20px;border-radius:8px;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:14px;font-weight:500;
+  transition:border-color .15s,background .15s,color .15s}
+.btn:hover{border-color:#ccd3df;color:var(--ink)}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn.primary:hover{background:#000;border-color:#000}
-.meta-line{margin-top:26px;font-size:12.5px;color:var(--faint);font-family:var(--mono)}
-@media(max-width:720px){.hero{padding:64px 0 52px}.hero h1{font-size:34px}.hero p.lede{font-size:15.5px}}
+.btn svg{width:14px;height:14px}
+.meta{margin-top:28px;font-family:var(--mono);font-size:12px;color:var(--faint);letter-spacing:.01em}
+@media(max-width:720px){.hero{padding:60px 0 52px}.hero h1{font-size:33px;letter-spacing:-.02em}.hero p.lede{font-size:15.5px}}
 
-/* 章节通用 */
-section{padding:72px 0;border-bottom:1px solid var(--line)}
-.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
-.sec-head h2{margin:0;font-size:26px;letter-spacing:-.02em;font-weight:620}
-.sec-head span{margin-left:auto;font-size:12.5px;color:var(--faint)}
-.sec-sub{margin:10px 0 36px;color:var(--sub);font-size:14.5px;max-width:40em}
-@media(max-width:720px){section{padding:52px 0}.sec-head h2{font-size:21px}}
+/* ---------- 通用章节 ---------- */
+section{padding:76px 0;border-bottom:1px solid var(--line)}
+.sechead{display:flex;align-items:baseline;gap:12px;margin:0 0 6px}
+.sechead h2{margin:0;font-size:26px;letter-spacing:-.022em;font-weight:620}
+.sechead .idx{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.secsub{margin:10px 0 40px;color:var(--sub);font-size:14.5px;max-width:42em}
+@media(max-width:720px){section{padding:54px 0}.sechead h2{font-size:21px}}
 
-/* 三项能力 */
-.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line2)}
-.feat{padding:26px 26px 26px 0;border-right:1px solid var(--line2)}
-.feat:last-child{border-right:0;padding-right:0}
-.feat h3{margin:0 0 8px;font-size:15.5px;font-weight:600;letter-spacing:-.01em}
-.feat p{margin:0;font-size:13.5px;line-height:1.72;color:var(--sub)}
-.feat .k{font-family:var(--mono);font-size:11px;color:var(--faint);display:block;margin-bottom:14px}
-@media(max-width:820px){.feats{grid-template-columns:1fr}.feat{border-right:0;border-bottom:1px solid var(--line2);padding:22px 0}.feat:last-child{border-bottom:0}}
-
-/* 清单 */
-.rows{border-top:1px solid var(--line2)}
-.row{display:grid;grid-template-columns:200px 1fr auto;gap:24px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line2)}
-.row .k{font-size:14px;font-weight:560}
-.row .d{font-size:13.5px;color:var(--sub)}
-@media(max-width:720px){.row{grid-template-columns:1fr;gap:8px}}
+/* 功能网格 */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cell{padding:28px 26px 30px;border-right:1px solid var(--line);background:#fff}
+.cell:last-child{border-right:0}
+.cell .ico{width:32px;height:32px;border-radius:8px;background:var(--code);display:flex;align-items:center;
+  justify-content:center;margin-bottom:16px;color:var(--ink2)}
+.cell .ico svg{width:17px;height:17px}
+.cell h3{margin:0 0 8px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.cell p{margin:0;font-size:13.5px;line-height:1.75;color:var(--sub)}
+@media(max-width:860px){.grid3{grid-template-columns:1fr}.cell{border-right:0;border-bottom:1px solid var(--line)}.cell:last-child{border-bottom:0}}
 
 /* 截图 */
-.shots{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:18px;align-items:start}
+.shots{display:grid;grid-template-columns:1.55fr 1fr 1fr;gap:16px;align-items:start}
 .shots figure{margin:0}
 .shots img{width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
 .shots figcaption{margin-top:9px;font-size:12px;color:var(--faint)}
-@media(max-width:820px){.shots{grid-template-columns:1fr}}
+@media(max-width:860px){.shots{grid-template-columns:1fr}}
 
-/* 限制 */
-.limits{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:26px 28px}
-.limits h3{margin:0 0 14px;font-size:15px;font-weight:600}
-.limits ul{margin:0;padding-left:18px;color:var(--sub);font-size:13.5px}
-.limits li{margin:9px 0;line-height:1.7}
+/* 规格表 */
+.spec{border-top:1px solid var(--line)}
+.spec .r{display:grid;grid-template-columns:230px 1fr;gap:24px;padding:15px 0;border-bottom:1px solid var(--line)}
+.spec .k{font-size:13.5px;color:var(--ink2);font-weight:550}
+.spec .v{font-size:13.5px;color:var(--sub)}
+@media(max-width:720px){.spec .r{grid-template-columns:1fr;gap:4px}}
+
+/* 下载 */
+.dl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dlrow{display:grid;grid-template-columns:210px 1fr auto;gap:20px;align-items:center;padding:16px 20px;
+  border-bottom:1px solid var(--line)}
+.dlrow:last-child{border-bottom:0}
+.dlrow .k{font-size:13.8px;font-weight:560}
+.dlrow .d{font-size:13px;color:var(--sub)}
+@media(max-width:720px){.dlrow{grid-template-columns:1fr auto;gap:6px 14px}.dlrow .d{grid-column:1/-1}}
 
 /* 问答 */
-.faq{border-top:1px solid var(--line2)}
-.faq details{border-bottom:1px solid var(--line2)}
-.faq summary{cursor:pointer;list-style:none;display:flex;gap:14px;align-items:baseline;padding:17px 0;font-size:14.5px;font-weight:550}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";margin-left:auto;font-family:var(--mono);color:var(--faint)}
-.faq details[open] summary::after{content:"–"}
-.faq summary .q{font-family:var(--mono);font-size:11px;color:var(--faint);min-width:20px}
-.faq details p{margin:0 0 18px 34px;color:var(--sub);font-size:13.5px;max-width:52em}
+.qa{border-top:1px solid var(--line)}
+.qa details{border-bottom:1px solid var(--line)}
+.qa summary{cursor:pointer;list-style:none;display:flex;gap:14px;align-items:baseline;padding:17px 0;
+  font-size:14.5px;font-weight:550}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";margin-inline-start:auto;font-family:var(--mono);color:var(--faint);font-weight:400}
+.qa details[open] summary::after{content:"–"}
+.qa details p{margin:0 0 18px 0;color:var(--sub);font-size:13.5px;max-width:56em;line-height:1.78}
 
 /* 页脚 */
-footer{padding:44px 0 56px;background:var(--soft)}
-.fgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:40px}
-.fbrand{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:600;font-size:14px}
+footer{background:var(--soft);padding:52px 0 60px}
+.fgrid{display:grid;grid-template-columns:1.5fr 1fr;gap:48px}
+.fbrand{display:flex;align-items:center;gap:9px;margin-bottom:14px;font-weight:600;font-size:14px}
 .fbrand img{width:18px;height:18px}
-footer p{margin:0 0 8px;font-size:12.5px;color:var(--sub);line-height:1.8;max-width:34em}
-.fcols{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;font-size:12.5px}
-.fcols h4{margin:0 0 10px;font-size:11.5px;font-weight:600;color:var(--ink2)}
-.fcols a{display:block;color:var(--sub);padding:3px 0}
+footer p{margin:0 0 10px;font-size:12.5px;color:var(--sub);line-height:1.85;max-width:30em}
+.fcols{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.fcols h4{margin:0 0 10px;font-size:11.5px;font-weight:600;color:var(--ink2);letter-spacing:.02em;text-transform:uppercase}
+.fcols a{display:block;color:var(--sub);padding:4px 0;font-size:12.5px;transition:color .15s}
 .fcols a:hover{color:var(--ink)}
-.legal{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint);line-height:1.85}
-@media(max-width:720px){.fgrid{grid-template-columns:1fr;gap:28px}}
+.legal{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint);line-height:1.9}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr;gap:32px}.fcols{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -118,138 +137,30 @@ footer p{margin:0 0 8px;font-size:12.5px;color:var(--sub);line-height:1.8;max-wi
 <header>
   <div class="wrap">
     <a class="mark" href="./"><img src="assets/orion-mark.svg" alt="Orion"><span>Orion</span></a>
-    <nav>
-      <a href="#what">能力</a>
-      <a href="#shots">界面</a>
-      <a href="#limits">限制</a>
-      <a href="#get">下载</a>
-      <a href="#qa">问答</a>
-      <a href="https://github.com/Seven-Wang14/orion-desktop" target="_blank" rel="noopener">GitHub</a>
-    </nav>
-    <span class="ver">v2.5.0</span>
+    <nav id="nav"></nav>
+    <div class="hright">
+      <span class="ver">v2.5.0</span>
+      <select class="lang" id="lang" aria-label="Language"></select>
+    </div>
   </div>
 </header>
 
 <div class="hero">
   <div class="wrap">
-    <h1>填一个 Key，<br>或者下个模型放本地。</h1>
-    <p class="lede">Orion 是个 Windows 桌面客户端。接你自己的接口地址，接 DeepSeek，也能跑在我内置的本地推理引擎上。不需要注册，没有云端会话，也没有网页版。</p>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/Seven-Wang14/orion-desktop/releases" target="_blank" rel="noopener">下载 Windows 版</a>
-      <a class="btn" href="assets/Orion-AI-2.5.0-mobile.apk" download>Android APK</a>
-      <a class="btn" href="https://github.com/Seven-Wang14/orion-desktop" target="_blank" rel="noopener">源码</a>
-    </div>
-    <div class="meta-line">v2.5.0 · MIT · 2026-12-07 · Windows x64 / Android</div>
+    <div class="eyebrow"><i></i><span id="eb"></span></div>
+    <h1 id="h1"></h1>
+    <p class="lede" id="lede"></p>
+    <div class="cta" id="cta"></div>
+    <div class="meta" id="meta"></div>
   </div>
 </div>
 
 <main class="wrap">
-
-  <section id="what">
-    <div class="sec-head"><h2>能力</h2><span>三件事</span></div>
-    <p class="sec-sub">没有多余的功能。这三样做完了，其余都只是配合。</p>
-    <div class="feats">
-      <div class="feat">
-        <span class="k">01</span>
-        <h3>接口随你换</h3>
-        <p>地址栏默认是 <code>api.deepseek.com</code>，改成任何兼容 OpenAI 的服务都能用。模型列表可以从接口拉，也可以手填。<b>填了 Key 就默认走 API。</b></p>
-      </div>
-      <div class="feat">
-        <span class="k">02</span>
-        <h3>本地也能跑</h3>
-        <p>内置 llama.cpp 的 CPU 版引擎，下载一个 GGUF 模型就能离线对话。不要 Key、不联网、不计费。本地跑不了的功能会直接禁用，不会假装有。</p>
-      </div>
-      <div class="feat">
-        <span class="k">03</span>
-        <h3>能动手，但先问你</h3>
-        <p>工作任务可以读写文件、跑命令、截图。改文件之前先弹一张 diff 卡，点「应用」才落盘，写之前留快照，随时能撤回。权限默认停在最保守那一档。</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="shots">
-    <div class="sec-head"><h2>界面</h2><span>实机截图</span></div>
-    <p class="sec-sub">桌面端与手机端共用一套间距和配色，只是把侧栏换成了抽屉。</p>
-    <div class="shots">
-      <figure>
-        <img src="assets/shot-desktop.png" alt="桌面端对话界面">
-        <figcaption>桌面端 · 对话、Markdown、代码块</figcaption>
-      </figure>
-      <figure>
-        <img src="assets/shot-phone.png" alt="手机端对话界面">
-        <figcaption>手机端 · 对话</figcaption>
-      </figure>
-      <figure>
-        <img src="assets/shot-phone-settings.png" alt="手机端设置界面">
-        <figcaption>手机端 · 设置</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section id="limits">
-    <div class="sec-head"><h2>限制</h2><span>先看这里</span></div>
-    <p class="sec-sub">下面几条不是待办，是已知的边界。看完再决定要不要装。</p>
-    <div class="limits">
-      <h3>你需要接受这些</h3>
-      <ul>
-        <li>本地模型只跑在 CPU 上。1.5B 的 Q4 模型能跑，7B 会很慢，更大的不建议。这是刻意的取舍——省内存比参数重要。</li>
-        <li>本地模式下联网搜索、余额查询、费用统计都不可用，底部那两个按钮会变灰。本地模型不知道外面发生了什么。</li>
-        <li>APK 用调试证书签名，安装时系统会拦一次，要手动放行。</li>
-        <li>没有网页版，也不会做。浏览器里放 Key，任何脚本都能读到。</li>
-        <li>站点挂在 GitHub Pages 上，国内访问时快时慢；安装包卡住就去仓库 Releases 拿。</li>
-        <li>Orion 与 DeepSeek、OpenAI 等任何 AI 公司及其子公司都没有关系，界面里出现的名字只表示调用了哪个模型。</li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="get">
-    <div class="sec-head"><h2>下载</h2><span>MIT</span></div>
-    <p class="sec-sub">客户端免费，代码开源。模型调用产生的费用交给对应的服务商，我不经手。</p>
-    <div class="rows">
-      <div class="row">
-        <div class="k">Windows 安装包</div>
-        <div class="d">Orion-Setup-2.5.0.exe · x64 · 覆盖安装不丢数据</div>
-        <div><a class="btn" href="https://github.com/Seven-Wang14/orion-desktop/releases" target="_blank" rel="noopener">Releases ↗</a></div>
-      </div>
-      <div class="row">
-        <div class="k">Android APK</div>
-        <div class="d">Orion-AI-2.5.0-mobile.apk · 调试签名 · 不含本地模型</div>
-        <div><a class="btn" href="assets/Orion-AI-2.5.0-mobile.apk" download>下载</a></div>
-      </div>
-      <div class="row">
-        <div class="k">自己构建</div>
-        <div class="d"><code>npm install</code> 之后 <code>npm run build</code></div>
-        <div><a class="btn" href="https://github.com/Seven-Wang14/orion-desktop" target="_blank" rel="noopener">仓库 ↗</a></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="qa">
-    <div class="sec-head"><h2>问答</h2><span>五个</span></div>
-    <div class="faq">
-      <details open>
-        <summary><span class="q">01</span>有网页版吗？</summary>
-        <p>没有。要用就下载客户端：浏览器里存 Key，任何脚本都读得到。</p>
-      </details>
-      <details>
-        <summary><span class="q">02</span>对话和 Key 存在哪？</summary>
-        <p>都在本机。会话在 localStorage，设置与密钥在 <code>%APPDATA%\Orion</code>。除了你自己填的那个接口地址，没有第三方经手，包括我在内。</p>
-      </details>
-      <details>
-        <summary><span class="q">03</span>收费吗？</summary>
-        <p>客户端不收钱，代码按 MIT。用云模型的钱交给对应服务商；用本地模型不花钱，只吃电和内存。</p>
-      </details>
-      <details>
-        <summary><span class="q">04</span>为什么一直强调「非官方」？</summary>
-        <p>因为这是一个人写、一个人修的项目，和任何 AI 公司都没有雇佣、授权或代理关系。界面上写 DeepSeek 或 OpenAI，只是说明调的是哪家的模型。</p>
-      </details>
-      <details>
-        <summary><span class="q">05</span>能改、能商用吗？</summary>
-        <p>可以，MIT 协议，保留版权声明就行。第三方名称与商标归其所有者。</p>
-      </details>
-    </div>
-  </section>
-
+  <section id="fn"><div class="sechead"><h2 id="fnH"></h2><span class="idx" id="fnI"></span></div><p class="secsub" id="fnS"></p><div class="grid3" id="fnGrid"></div></section>
+  <section id="ui"><div class="sechead"><h2 id="uiH"></h2><span class="idx" id="uiI"></span></div><p class="secsub" id="uiS"></p><div class="shots" id="uiGrid"></div></section>
+  <section id="spec"><div class="sechead"><h2 id="spH"></h2><span class="idx" id="spI"></span></div><p class="secsub" id="spS"></p><div class="spec" id="spList"></div></section>
+  <section id="dl"><div class="sechead"><h2 id="dlH"></h2><span class="idx" id="dlI"></span></div><p class="secsub" id="dlS"></p><div class="dl" id="dlList"></div></section>
+  <section id="qa" style="border-bottom:0"><div class="sechead"><h2 id="qaH"></h2><span class="idx" id="qaI"></span></div><p class="secsub" id="qaS"></p><div class="qa" id="qaList"></div></section>
 </main>
 
 <footer>
@@ -257,35 +168,366 @@ footer p{margin:0 0 8px;font-size:12.5px;color:var(--sub);line-height:1.8;max-wi
     <div class="fgrid">
       <div>
         <div class="fbrand"><img src="assets/orion-mark.svg" alt="Orion"><span>Orion</span></div>
-        <p>一个桌面 AI 客户端。接口你自己填，模型你自己选，数据留在你自己电脑上。</p>
-        <p style="font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:14px">Seven-Wang14/orion-desktop · MIT · 2026</p>
+        <p id="fDesc"></p>
+        <p style="font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:14px" id="fMeta"></p>
       </div>
-      <div class="fcols">
-        <div>
-          <h4>产品</h4>
-          <a href="#get">下载</a>
-          <a href="#shots">界面</a>
-          <a href="#limits">限制</a>
-        </div>
-        <div>
-          <h4>资源</h4>
-          <a href="https://github.com/Seven-Wang14/orion-desktop" target="_blank" rel="noopener">源码</a>
-          <a href="https://github.com/Seven-Wang14/orion-desktop/releases" target="_blank" rel="noopener">Releases</a>
-          <a href="https://github.com/Seven-Wang14/orion-desktop/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
-        </div>
-        <div>
-          <h4>关于</h4>
-          <a href="https://github.com/Seven-Wang14/orion-desktop/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">免责声明</a>
-          <a href="https://github.com/Seven-Wang14/orion-desktop/blob/main/SECURITY.md" target="_blank" rel="noopener">安全说明</a>
-        </div>
-      </div>
+      <div class="fcols" id="fCols"></div>
     </div>
-    <div class="legal">
-      Orion 是个人项目，与 DeepSeek、OpenAI、Anthropic、Google、阿里、月之暗面、智谱等任何 AI 公司及其境内外子公司、关联公司、代理商均无隶属或合作关系，也不代表其中任何一方的立场。<br>
-      按 MIT 协议分发，软件按现状提供，不对模型输出的准确性作任何担保。
-    </div>
+    <div class="legal" id="legal"></div>
   </div>
 </footer>
 
+<script>
+var GH = 'https://github.com/Seven-Wang14/orion-desktop';
+
+var T = {
+zh: {
+  nav:['功能','界面','规格','下载','问答'],
+  eb:'v2.5.0 已发布 · Windows / Android',
+  h1:'Windows 与 Android 上的 AI 客户端。',
+  lede:'支持自定义 OpenAI 兼容接口、内置本地推理引擎、可授权的工作区操作。开源，MIT 协议，数据保存在本机。',
+  bWin:'下载 Windows 版', bApk:'Android APK', bSrc:'源代码',
+  meta:'v2.5.0 · MIT · 2026-12-07 · Windows x64 / Android arm64',
+  fnI:'01', fnH:'功能', fnS:'客户端只做三件事。其余能力都是对这三件事的延伸。',
+  fn:[
+    {t:'自定义接口', d:'默认地址为 api.deepseek.com，可改为任意 OpenAI 兼容服务。模型列表支持从接口读取，或手动指定模型名。'},
+    {t:'本地推理', d:'内置 llama.cpp CPU 引擎，下载 GGUF 模型后即可离线对话。不需要 API Key，不产生调用费用。'},
+    {t:'工作区代理', d:'支持文件读写、命令执行与截图。写入前显示变更预览并保留快照，权限分三档，默认为只读。'}
+  ],
+  uiI:'02', uiH:'界面', uiS:'桌面端与移动端使用同一套排版与配色。',
+  ui:[{c:'桌面端 · 对话与 Markdown'},{c:'移动端 · 对话'},{c:'移动端 · 设置'}],
+  spI:'03', spH:'规格', spS:'',
+  sp:[['平台','Windows 10 / 11（x64）、Android 8.0 及以上'],['桌面运行时','Electron 35'],['本地引擎','llama.cpp（CPU）'],
+      ['模型格式','GGUF，Q4_K_M 及以上'],['数据位置','%APPDATA%\\Orion（Windows）'],['网络','仅请求用户配置的接口地址'],
+      ['许可','MIT'],['移动端签名','调试证书']],
+  dlI:'04', dlH:'下载', dlS:'客户端免费，代码开源。模型调用产生的费用由对应服务商收取。',
+  dl:[{k:'Windows 安装包',d:'Orion-Setup-2.5.0.exe · x64 · 覆盖安装保留数据',b:'Releases'},
+      {k:'Android',d:'Orion-AI-2.5.0-mobile.apk · 调试签名 · 不含本地模型',b:'下载'},
+      {k:'自行构建',d:'npm install 后 npm run build',b:'仓库'}],
+  qaI:'05', qaH:'问答', qaS:'',
+  qa:[['是否提供网页版？','不提供。客户端要求将密钥保存在本地，浏览器环境无法保证这一点。'],
+      ['对话与密钥保存在哪里？','保存在本机。会话存入 localStorage，密钥与设置存入 %APPDATA%\\Orion，除用户配置的接口地址外不向第三方发送。'],
+      ['是否收费？','客户端免费并按 MIT 分发。云模型的费用由服务商收取，本地模型不产生调用费用。'],
+      ['与模型厂商的关系？','Orion 为独立项目，与任何 AI 服务商及其关联公司均无隶属、代理或合作关系。界面中的厂商名称仅表示当前调用的模型来源。'],
+      ['是否可修改与商用？','可以。MIT 协议允许修改与商用，需保留版权声明。第三方名称与商标归各自所有者。']],
+  fDesc:'开源 AI 客户端。接口由用户配置，模型由用户选择，数据保存在本机。',
+  fMeta:'Seven-Wang14/orion-desktop · MIT · 2026',
+  fCols:[['产品',['下载','界面','规格']],['资源',['源代码','Releases','MIT 许可']],['关于',['免责声明','安全说明']]],
+  legal:'Orion 为个人开源项目，与 DeepSeek、OpenAI、Anthropic、Google、阿里、月之暗面、智谱等任何 AI 公司及其境内外子公司、关联公司、代理商均无隶属、代理、授权或合作关系，不代表其中任何一方的立场。软件按 MIT 协议「按现状」提供，不对模型输出的准确性作出担保。'
+},
+'en': {
+  nav:['Features','Interface','Specs','Download','FAQ'],
+  eb:'v2.5.0 released · Windows / Android',
+  h1:'An AI client for Windows and Android.',
+  lede:'Custom OpenAI-compatible endpoints, a built-in local inference engine, and permissioned workspace actions. Open source, MIT licensed, all data stays on device.',
+  bWin:'Download for Windows', bApk:'Android APK', bSrc:'Source code',
+  meta:'v2.5.0 · MIT · 2026-12-07 · Windows x64 / Android arm64',
+  fnI:'01', fnH:'Features', fnS:'The client does three things. Everything else extends them.',
+  fn:[
+    {t:'Custom endpoints', d:'Ships pointed at api.deepseek.com and works with any OpenAI-compatible service. The model list is read from the endpoint or entered by hand.'},
+    {t:'Local inference', d:'A bundled llama.cpp CPU engine runs GGUF models offline. No API key, no per-call cost.'},
+    {t:'Workspace agent', d:'File reads and writes, command execution, screenshots. Writes show a diff and keep snapshots; permissions have three levels and default to read-only.'}
+  ],
+  uiI:'02', uiH:'Interface', uiS:'Desktop and mobile share the same typography and palette.',
+  ui:[{c:'Desktop · chat and Markdown'},{c:'Mobile · chat'},{c:'Mobile · settings'}],
+  spI:'03', spH:'Specs', spS:'',
+  sp:[['Platform','Windows 10 / 11 (x64), Android 8.0+'],['Desktop runtime','Electron 35'],['Local engine','llama.cpp (CPU)'],
+      ['Model format','GGUF, Q4_K_M or higher'],['Data location','%APPDATA%\\Orion (Windows)'],['Network','Only the endpoint you configure'],
+      ['License','MIT'],['Mobile signing','Debug certificate']],
+  dlI:'04', dlH:'Download', dlS:'Free client, open source. Model usage is billed by the provider you choose.',
+  dl:[{k:'Windows installer',d:'Orion-Setup-2.5.0.exe · x64 · in-place upgrade keeps data',b:'Releases'},
+      {k:'Android',d:'Orion-AI-2.5.0-mobile.apk · debug signed · no local models',b:'Download'},
+      {k:'Build from source',d:'npm install, then npm run build',b:'Repository'}],
+  qaI:'05', qaH:'FAQ', qaS:'',
+  qa:[['Is there a web version?','No. The client keeps keys on the device; a browser environment cannot guarantee that.'],
+      ['Where are chats and keys stored?','On the device. Chats live in localStorage, keys and settings in %APPDATA%\\Orion. Nothing is sent to third parties except the endpoint you configure.'],
+      ['Does it cost anything?','The client is free and MIT licensed. Cloud usage is billed by the provider. Local models incur no per-call cost.'],
+      ['Is this affiliated with model vendors?','Orion is an independent project with no affiliation, agency, or partnership with any AI provider or its affiliates. Vendor names in the interface only indicate the model currently in use.'],
+      ['Can it be modified or used commercially?','Yes. The MIT license permits modification and commercial use with the copyright notice retained. Third-party names and trademarks belong to their owners.']],
+  fDesc:'Open source AI client. You choose the endpoint and the model; data stays on your machine.',
+  fMeta:'Seven-Wang14/orion-desktop · MIT · 2026',
+  fCols:[['Product',['Download','Interface','Specs']],['Resources',['Source','Releases','MIT License']],['About',['Disclaimer','Security']]],
+  legal:'Orion is an independent open-source project with no affiliation, agency, authorization, or partnership with DeepSeek, OpenAI, Anthropic, Google, Alibaba, Moonshot, Zhipu, or any other AI company, including their subsidiaries, affiliates, and agents, and does not represent any of them. Distributed under the MIT license on an "as is" basis, without warranty of the accuracy of model output.'
+},
+'zh-TW': {
+  nav:['功能','介面','規格','下載','問答'],
+  eb:'v2.5.0 已發佈 · Windows / Android',
+  h1:'Windows 與 Android 上的 AI 用戶端。',
+  lede:'支援自訂 OpenAI 相容介面、內建本機推論引擎、可授權的工作區操作。開源，MIT 授權，資料保存在本機。',
+  bWin:'下載 Windows 版', bApk:'Android APK', bSrc:'原始碼',
+  meta:'v2.5.0 · MIT · 2026-12-07 · Windows x64 / Android arm64',
+  fnI:'01', fnH:'功能', fnS:'用戶端只做三件事，其餘能力都是這三件事的延伸。',
+  fn:[
+    {t:'自訂介面', d:'預設位址為 api.deepseek.com，可改為任何 OpenAI 相容服務。模型清單可從介面讀取，或手動指定模型名稱。'},
+    {t:'本機推論', d:'內建 llama.cpp CPU 引擎，下載 GGUF 模型後即可離線對話。不需要 API Key，不產生呼叫費用。'},
+    {t:'工作區代理', d:'支援檔案讀寫、命令執行與截圖。寫入前顯示變更預覽並保留快照，權限分三檔，預設為唯讀。'}
+  ],
+  uiI:'02', uiH:'介面', uiS:'桌面端與行動端使用同一套排版與配色。',
+  ui:[{c:'桌面端 · 對話與 Markdown'},{c:'行動端 · 對話'},{c:'行動端 · 設定'}],
+  spI:'03', spH:'規格', spS:'',
+  sp:[['平台','Windows 10 / 11（x64）、Android 8.0 以上'],['桌面執行環境','Electron 35'],['本機引擎','llama.cpp（CPU）'],
+      ['模型格式','GGUF，Q4_K_M 以上'],['資料位置','%APPDATA%\\Orion（Windows）'],['網路','僅請求使用者設定的介面位址'],
+      ['授權','MIT'],['行動端簽章','偵錯憑證']],
+  dlI:'04', dlH:'下載', dlS:'用戶端免費，程式碼開源。模型呼叫產生的費用由對應服務商收取。',
+  dl:[{k:'Windows 安裝包',d:'Orion-Setup-2.5.0.exe · x64 · 覆蓋安裝保留資料',b:'Releases'},
+      {k:'Android',d:'Orion-AI-2.5.0-mobile.apk · 偵錯簽章 · 不含本機模型',b:'下載'},
+      {k:'自行建置',d:'npm install 後 npm run build',b:'儲存庫'}],
+  qaI:'05', qaH:'問答', qaS:'',
+  qa:[['是否提供網頁版？','不提供。用戶端要求將金鑰保存在本機，瀏覽器環境無法保證這一點。'],
+      ['對話與金鑰保存在哪裡？','保存在本機。工作階段存入 localStorage，金鑰與設定存入 %APPDATA%\\Orion，除使用者設定的介面位址外不向第三方傳送。'],
+      ['是否收費？','用戶端免費並依 MIT 散布。雲端模型費用由服務商收取，本機模型不產生呼叫費用。'],
+      ['與模型廠商的關係？','Orion 為獨立專案，與任何 AI 服務商及其關係企業均無隸屬、代理或合作關係。介面中的廠商名稱僅表示目前呼叫的模型來源。'],
+      ['是否可修改與商用？','可以。MIT 授權允許修改與商用，需保留著作權聲明。第三方名稱與商標歸各自所有者。']],
+  fDesc:'開源 AI 用戶端。介面由使用者設定，模型由使用者選擇，資料保存在本機。',
+  fMeta:'Seven-Wang14/orion-desktop · MIT · 2026',
+  fCols:[['產品',['下載','介面','規格']],['資源',['原始碼','Releases','MIT 授權']],['關於',['免責聲明','安全性說明']]],
+  legal:'Orion 為個人開源專案，與 DeepSeek、OpenAI、Anthropic、Google、阿里、月之暗面、智譜等任何 AI 公司及其境內外子公司、關係企業、代理商均無隸屬、代理、授權或合作關係，不代表其中任何一方的立場。軟體依 MIT 授權「按現狀」提供，不對模型輸出的準確性作出擔保。'
+},
+'ja': {
+  nav:['機能','画面','仕様','ダウンロード','FAQ'],
+  eb:'v2.5.0 公開 · Windows / Android',
+  h1:'Windows と Android のための AI クライアント。',
+  lede:'OpenAI 互換エンドポイントの変更、ローカル推論エンジン、権限付きのワークスペース操作に対応。オープンソース、MIT、データは端末内に保存されます。',
+  bWin:'Windows 版をダウンロード', bApk:'Android APK', bSrc:'ソースコード',
+  meta:'v2.5.0 · MIT · 2026-12-07 · Windows x64 / Android arm64',
+  fnI:'01', fnH:'機能', fnS:'クライアントが担うのはこの 3 点で、その他の機能はその延長です。',
+  fn:[
+    {t:'エンドポイント変更', d:'既定は api.deepseek.com。OpenAI 互換サービスならどこでも利用できます。モデル一覧は取得または手入力に対応。'},
+    {t:'ローカル推論', d:'llama.cpp の CPU エンジンを同梱。GGUF モデルを取得すればオフラインで対話できます。API キー不要、課金なし。'},
+    {t:'ワークスペース操作', d:'ファイルの読み書き、コマンド実行、スクリーンショットに対応。書き込み前に差分を表示しスナップショットを保持。権限は 3 段階で既定は読み取り専用。'}
+  ],
+  uiI:'02', uiH:'画面', uiS:'デスクトップとモバイルでタイポグラフィと配色を共通化しています。',
+  ui:[{c:'デスクトップ · 対話と Markdown'},{c:'モバイル · 対話'},{c:'モバイル · 設定'}],
+  spI:'03', spH:'仕様', spS:'',
+  sp:[['対応 OS','Windows 10 / 11（x64）、Android 8.0 以上'],['デスクトップ実行環境','Electron 35'],['ローカルエンジン','llama.cpp（CPU）'],
+      ['モデル形式','GGUF、Q4_K_M 以上'],['データ保存先','%APPDATA%\\Orion（Windows）'],['通信','設定したエンドポイントのみ'],
+      ['ライセンス','MIT'],['モバイル署名','デバッグ証明書']],
+  dlI:'04', dlH:'ダウンロード', dlS:'クライアントは無料、コードは公開。モデル利用料は各サービス提供元に支払われます。',
+  dl:[{k:'Windows インストーラー',d:'Orion-Setup-2.5.0.exe · x64 · 上書きインストールでデータ保持',b:'Releases'},
+      {k:'Android',d:'Orion-AI-2.5.0-mobile.apk · デバッグ署名 · ローカルモデル非搭載',b:'ダウンロード'},
+      {k:'ソースからビルド',d:'npm install の後 npm run build',b:'リポジトリ'}],
+  qaI:'05', qaH:'FAQ', qaS:'',
+  qa:[['Web 版はありますか？','ありません。キーを端末内に保存する設計のため、ブラウザ環境では担保できません。'],
+      ['対話とキーの保存先は？','端末内です。会話は localStorage、キーと設定は %APPDATA%\\Orion に保存され、設定したエンドポイント以外へ送信しません。'],
+      ['料金はかかりますか？','クライアントは無料で MIT ライセンスです。クラウド利用料は提供元へ、ローカルモデルは課金されません。'],
+      ['モデル提供元との関係は？','Orion は独立したプロジェクトであり、いかなる AI サービス提供元およびその関連会社とも資本・代理・提携関係はありません。画面の社名は使用中のモデルを示すものです。'],
+      ['改変や商用利用は可能ですか？','可能です。MIT ライセンスにより著作権表示を保持すれば改変・商用利用できます。第三者の名称と商標は各所有者に帰属します。']],
+  fDesc:'オープンソースの AI クライアント。エンドポイントとモデルは利用者が選択し、データは端末内に残ります。',
+  fMeta:'Seven-Wang14/orion-desktop · MIT · 2026',
+  fCols:[['製品',['ダウンロード','画面','仕様']],['リソース',['ソースコード','Releases','MIT ライセンス']],['情報',['免責事項','セキュリティ']]],
+  legal:'Orion は個人によるオープンソースプロジェクトであり、DeepSeek、OpenAI、Anthropic、Google、Alibaba、Moonshot、Zhipu をはじめとする AI 企業およびその国内外の子会社・関連会社・代理店と資本・代理・許諾・提携関係はなく、いずれの立場も代表しません。MIT ライセンスに基づき現状のまま提供され、モデル出力の正確性を保証しません。'
+},
+'ko': {
+  nav:['기능','화면','사양','다운로드','FAQ'],
+  eb:'v2.5.0 공개 · Windows / Android',
+  h1:'Windows와 Android를 위한 AI 클라이언트.',
+  lede:'OpenAI 호환 엔드포인트 변경, 내장 로컬 추론 엔진, 권한 기반 워크스페이스 작업을 지원합니다. 오픈 소스, MIT, 데이터는 기기에 저장됩니다.',
+  bWin:'Windows 버전 다운로드', bApk:'Android APK', bSrc:'소스 코드',
+  meta:'v2.5.0 · MIT · 2026-12-07 · Windows x64 / Android arm64',
+  fnI:'01', fnH:'기능', fnS:'클라이언트가 하는 일은 세 가지이며, 나머지는 그 확장입니다.',
+  fn:[
+    {t:'엔드포인트 변경', d:'기본 주소는 api.deepseek.com이며 OpenAI 호환 서비스라면 어디든 사용할 수 있습니다. 모델 목록은 불러오기 또는 직접 입력을 지원합니다.'},
+    {t:'로컬 추론', d:'llama.cpp CPU 엔진이 내장되어 GGUF 모델을 받으면 오프라인 대화가 가능합니다. API 키가 필요 없고 호출 비용도 없습니다.'},
+    {t:'워크스페이스 에이전트', d:'파일 읽기·쓰기, 명령 실행, 화면 캡처를 지원합니다. 쓰기 전에 변경 내용을 보여주고 스냅샷을 남기며, 권한은 3단계이고 기본값은 읽기 전용입니다.'}
+  ],
+  uiI:'02', uiH:'화면', uiS:'데스크톱과 모바일이 같은 타이포그래피와 색상을 사용합니다.',
+  ui:[{c:'데스크톱 · 대화와 Markdown'},{c:'모바일 · 대화'},{c:'모바일 · 설정'}],
+  spI:'03', spH:'사양', spS:'',
+  sp:[['플랫폼','Windows 10 / 11(x64), Android 8.0 이상'],['데스크톱 런타임','Electron 35'],['로컬 엔진','llama.cpp(CPU)'],
+      ['모델 형식','GGUF, Q4_K_M 이상'],['데이터 위치','%APPDATA%\\Orion(Windows)'],['네트워크','설정한 엔드포인트만 사용'],
+      ['라이선스','MIT'],['모바일 서명','디버그 인증서']],
+  dlI:'04', dlH:'다운로드', dlS:'클라이언트는 무료이며 코드는 공개됩니다. 모델 사용료는 해당 서비스 제공자에게 지불됩니다.',
+  dl:[{k:'Windows 설치 파일',d:'Orion-Setup-2.5.0.exe · x64 · 덮어쓰기 설치 시 데이터 유지',b:'Releases'},
+      {k:'Android',d:'Orion-AI-2.5.0-mobile.apk · 디버그 서명 · 로컬 모델 미포함',b:'다운로드'},
+      {k:'직접 빌드',d:'npm install 후 npm run build',b:'저장소'}],
+  qaI:'05', qaH:'FAQ', qaS:'',
+  qa:[['웹 버전이 있나요?','없습니다. 키를 기기에 저장하는 구조라 브라우저 환경에서는 이를 보장할 수 없습니다.'],
+      ['대화와 키는 어디에 저장되나요?','기기에 저장됩니다. 대화는 localStorage, 키와 설정은 %APPDATA%\\Orion에 저장되며 설정한 엔드포인트 외에는 전송하지 않습니다.'],
+      ['요금이 있나요?','클라이언트는 무료이며 MIT 라이선스입니다. 클라우드 사용료는 제공자에게 지불되고 로컬 모델은 호출 비용이 없습니다.'],
+      ['모델 제공사와의 관계는?','Orion은 독립 프로젝트로 어떤 AI 서비스 제공사 및 그 계열사와도 제휴·대리·후원 관계가 없습니다. 화면의 회사명은 현재 사용 중인 모델을 뜻합니다.'],
+      ['수정과 상업적 사용이 가능한가요?','가능합니다. MIT 라이선스에 따라 저작권 표시를 유지하면 수정과 상업적 사용이 허용됩니다. 제3자 명칭과 상표는 각 소유자에게 있습니다.']],
+  fDesc:'오픈 소스 AI 클라이언트. 엔드포인트와 모델은 사용자가 정하고 데이터는 기기에 남습니다.',
+  fMeta:'Seven-Wang14/orion-desktop · MIT · 2026',
+  fCols:[['제품',['다운로드','화면','사양']],['리소스',['소스 코드','Releases','MIT 라이선스']],['정보',['면책 고지','보안']]],
+  legal:'Orion은 개인 오픈 소스 프로젝트로 DeepSeek, OpenAI, Anthropic, Google, Alibaba, Moonshot, Zhipu 등 어떤 AI 기업 및 그 국내외 자회사·계열사·대리점과도 제휴, 대리, 허가, 후원 관계가 없으며 어느 쪽의 입장도 대변하지 않습니다. MIT 라이선스에 따라 있는 그대로 제공되며 모델 출력의 정확성을 보증하지 않습니다.'
+},
+'ru': {
+  nav:['Возможности','Интерфейс','Характеристики','Загрузка','Вопросы'],
+  eb:'v2.5.0 выпущена · Windows / Android',
+  h1:'AI-клиент для Windows и Android.',
+  lede:'Свой OpenAI-совместимый эндпоинт, встроенный движок локального вывода и действия в рабочей папке с подтверждением. Открытый код, MIT, данные остаются на устройстве.',
+  bWin:'Скачать для Windows', bApk:'Android APK', bSrc:'Исходный код',
+  meta:'v2.5.0 · MIT · 2026-12-07 · Windows x64 / Android arm64',
+  fnI:'01', fnH:'Возможности', fnS:'Клиент делает три вещи, остальное — их продолжение.',
+  fn:[
+    {t:'Свой эндпоинт', d:'По умолчанию api.deepseek.com, подходит любой сервис с OpenAI-совместимым API. Список моделей читается с эндпоинта или задаётся вручную.'},
+    {t:'Локальный вывод', d:'Встроенный движок llama.cpp (CPU) запускает GGUF-модели офлайн. Ключ не нужен, плата за вызовы не взимается.'},
+    {t:'Агент рабочей папки', d:'Чтение и запись файлов, команды, скриншоты. Перед записью показывается diff и сохраняется снимок; три уровня прав, по умолчанию только чтение.'}
+  ],
+  uiI:'02', uiH:'Интерфейс', uiS:'Настольная и мобильная версии используют одну типографику и палитру.',
+  ui:[{c:'Настольная · диалог и Markdown'},{c:'Мобильная · диалог'},{c:'Мобильная · настройки'}],
+  spI:'03', spH:'Характеристики', spS:'',
+  sp:[['Платформы','Windows 10 / 11 (x64), Android 8.0+'],['Среда','Electron 35'],['Локальный движок','llama.cpp (CPU)'],
+      ['Формат моделей','GGUF, Q4_K_M и выше'],['Данные','%APPDATA%\\Orion (Windows)'],['Сеть','Только указанный эндпоинт'],
+      ['Лицензия','MIT'],['Подпись Android','Отладочный сертификат']],
+  dlI:'04', dlH:'Загрузка', dlS:'Клиент бесплатен, код открыт. Оплату за модели получает выбранный провайдер.',
+  dl:[{k:'Установщик Windows',d:'Orion-Setup-2.5.0.exe · x64 · установка поверх сохраняет данные',b:'Releases'},
+      {k:'Android',d:'Orion-AI-2.5.0-mobile.apk · отладочная подпись · без локальных моделей',b:'Скачать'},
+      {k:'Сборка из исходников',d:'npm install, затем npm run build',b:'Репозиторий'}],
+  qaI:'05', qaH:'Вопросы', qaS:'',
+  qa:[['Есть веб-версия?','Нет. Ключи хранятся на устройстве, а браузерная среда этого не гарантирует.'],
+      ['Где хранятся диалоги и ключи?','На устройстве. Диалоги в localStorage, ключи и настройки в %APPDATA%\\Orion; наружу уходит только запрос к указанному эндпоинту.'],
+      ['Нужно ли платить?','Клиент бесплатен и распространяется по MIT. За облачные модели платит пользователь провайдеру, локальные не тарифицируются.'],
+      ['Есть ли связь с поставщиками моделей?','Orion — независимый проект, не связанный отношениями подчинения, представительства или партнёрства с каким-либо AI-провайдером и его аффилированными лицами. Названия в интерфейсе указывают лишь используемую модель.'],
+      ['Можно изменять и использовать коммерчески?','Да. MIT разрешает изменения и коммерческое использование при сохранении уведомления об авторских правах. Названия и товарные знаки третьих лиц принадлежат их владельцам.']],
+  fDesc:'Открытый AI-клиент. Эндпоинт и модель выбирает пользователь, данные остаются на машине.',
+  fMeta:'Seven-Wang14/orion-desktop · MIT · 2026',
+  fCols:[['Продукт',['Загрузка','Интерфейс','Характеристики']],['Ресурсы',['Исходный код','Releases','Лицензия MIT']],['О проекте',['Отказ от ответственности','Безопасность']]],
+  legal:'Orion — независимый открытый проект, не связанный отношениями подчинения, представительства, авторизации или партнёрства с DeepSeek, OpenAI, Anthropic, Google, Alibaba, Moonshot, Zhipu и любыми другими AI-компаниями, их дочерними и аффилированными структурами и агентами, и не выражает их позицию. Распространяется по лицензии MIT «как есть», без гарантий точности вывода моделей.'
+},
+'ar': {
+  nav:['المزايا','الواجهة','المواصفات','التنزيل','الأسئلة'],
+  eb:'صدر الإصدار v2.5.0 · Windows / Android',
+  h1:'عميل ذكاء اصطناعي لنظامي Windows وAndroid.',
+  lede:'عنوان واجهة متوافق مع OpenAI قابل للتغيير، ومحرك استدلال محلي مدمج، وعمليات على مساحة العمل بصلاحيات. مفتوح المصدر برخصة MIT، والبيانات تبقى على الجهاز.',
+  bWin:'تنزيل نسخة Windows', bApk:'Android APK', bSrc:'الشيفرة المصدرية',
+  meta:'v2.5.0 · MIT · 2026-12-07 · Windows x64 / Android arm64',
+  fnI:'01', fnH:'المزايا', fnS:'يفعل العميل ثلاثة أشياء، وما عداها امتداد لها.',
+  fn:[
+    {t:'واجهة قابلة للتغيير', d:'العنوان الافتراضي api.deepseek.com، ويمكن استخدام أي خدمة متوافقة مع OpenAI. تُقرأ قائمة النماذج من الواجهة أو تُكتب يدويًا.'},
+    {t:'استدلال محلي', d:'محرك llama.cpp يعمل على المعالج، ويعمل دون اتصال بعد تنزيل نموذج GGUF. لا يحتاج مفتاحًا ولا يستهلك رصيدًا.'},
+    {t:'وكيل مساحة العمل', d:'قراءة الملفات وكتابتها وتنفيذ الأوامر وأخذ اللقطات. تظهر فروقات التعديل قبل الكتابة وتُحفظ لقطة، والصلاحيات ثلاث درجات والافتراضي القراءة فقط.'}
+  ],
+  uiI:'02', uiH:'الواجهة', uiS:'تستخدم نسختا الحاسوب والهاتف التنسيق والألوان نفسيهما.',
+  ui:[{c:'الحاسوب · المحادثة وMarkdown'},{c:'الهاتف · المحادثة'},{c:'الهاتف · الإعدادات'}],
+  spI:'03', spH:'المواصفات', spS:'',
+  sp:[['الأنظمة','Windows 10 / 11 (x64)، Android 8.0 فأحدث'],['بيئة التشغيل','Electron 35'],['المحرك المحلي','llama.cpp (CPU)'],
+      ['صيغة النماذج','GGUF، Q4_K_M فأعلى'],['موقع البيانات','%APPDATA%\\Orion (Windows)'],['الشبكة','عنوان الواجهة المُعد فقط'],
+      ['الرخصة','MIT'],['توقيع الهاتف','شهادة تصحيح']],
+  dlI:'04', dlH:'التنزيل', dlS:'العميل مجاني والشيفرة مفتوحة. تُحصّل تكلفة النماذج من مزود الخدمة المختار.',
+  dl:[{k:'مثبت Windows',d:'Orion-Setup-2.5.0.exe · x64 · التثبيت فوق السابق يحفظ البيانات',b:'Releases'},
+      {k:'Android',d:'Orion-AI-2.5.0-mobile.apk · توقيع تصحيح · بلا نماذج محلية',b:'تنزيل'},
+      {k:'البناء من المصدر',d:'npm install ثم npm run build',b:'المستودع'}],
+  qaI:'05', qaH:'الأسئلة', qaS:'',
+  qa:[['هل توجد نسخة ويب؟','لا. يحفظ العميل المفاتيح على الجهاز، وبيئة المتصفح لا تضمن ذلك.'],
+      ['أين تُحفظ المحادثات والمفاتيح؟','على الجهاز. المحادثات في localStorage والمفاتيح والإعدادات في %APPDATA%\\Orion، ولا يُرسل شيء سوى الطلب إلى الواجهة المُعدّة.'],
+      ['هل هناك رسوم؟','العميل مجاني وبرخصة MIT. تُدفع تكلفة النماذج السحابية للمزود، والنماذج المحلية بلا تكلفة لكل استدعاء.'],
+      ['ما علاقته بمزودي النماذج؟','Orion مشروع مستقل لا تربطه بأي مزود خدمة ذكاء اصطناعي أو شركاته التابعة أي علاقة تبعية أو تمثيل أو شراكة، ولا يمثل أيًا منها. الأسماء في الواجهة تدل فقط على النموذج المستخدم.'],
+      ['هل يمكن تعديله واستخدامه تجاريًا؟','نعم. تسمح رخصة MIT بالتعديل والاستخدام التجاري مع الإبقاء على إشعار حقوق النشر. أسماء وعلامات الأطراف الثالثة ملك لأصحابها.']],
+  fDesc:'عميل ذكاء اصطناعي مفتوح المصدر. تختار الواجهة والنموذج، وتبقى البيانات على جهازك.',
+  fMeta:'Seven-Wang14/orion-desktop · MIT · 2026',
+  fCols:[['المنتج',['التنزيل','الواجهة','المواصفات']],['الموارد',['الشيفرة','Releases','رخصة MIT']],['حول',['إخلاء المسؤولية','الأمان']]],
+  legal:'Orion مشروع مفتوح المصدر فردي، لا تربطه علاقة تبعية أو تمثيل أو تفويض أو شراكة بـ DeepSeek أو OpenAI أو Anthropic أو Google أو Alibaba أو Moonshot أو Zhipu أو أي شركة ذكاء اصطناعي أخرى وفروعها وشركاتها التابعة ووكلائها، ولا يمثل أيًا منها. يُوزّع برخصة MIT «كما هو» دون أي ضمان لدقة مخرجات النموذج.'
+}
+};
+
+var LANGS = [['zh','简体中文'],['zh-TW','繁體中文'],['en','English'],['ja','日本語'],['ko','한국어'],['ru','Русский'],['ar','العربية']];
+var ICONS = [
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h10M4 17h13" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4v6c0 4-3.4 7-8 8-4.6-1-8-4-8-8V7l8-4z" stroke-linejoin="round"/></svg>'
+];
+
+function pick(lang){
+  if (T[lang]) return lang;
+  var n = (lang || '').toLowerCase();
+  if (n.indexOf('zh-tw') === 0 || n.indexOf('zh-hk') === 0 || n.indexOf('hant') >= 0) return 'zh-TW';
+  if (n.indexOf('zh') === 0) return 'zh';
+  for (var k in T) { if (n.indexOf(k) === 0) return k; }
+  return 'en';
+}
+
+function render(lang){
+  var d = T[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+
+  document.getElementById('nav').innerHTML =
+    ['#fn','#ui','#spec','#dl','#qa'].map(function(h, i){
+      return '<a href="' + h + '">' + d.nav[i] + '</a>';
+    }).join('') + '<a href="' + GH + '" target="_blank" rel="noopener">GitHub</a>';
+
+  document.getElementById('eb').textContent = d.eb;
+  document.getElementById('h1').textContent = d.h1;
+  document.getElementById('lede').textContent = d.lede;
+  document.getElementById('meta').textContent = d.meta;
+  document.getElementById('cta').innerHTML =
+    '<a class="btn primary" href="' + GH + '/releases" target="_blank" rel="noopener">' + d.bWin + '</a>' +
+    '<a class="btn" href="assets/Orion-AI-2.5.0-mobile.apk" download>' + d.bApk + '</a>' +
+    '<a class="btn" href="' + GH + '" target="_blank" rel="noopener">' + d.bSrc + '</a>';
+
+  document.getElementById('fnI').textContent = d.fnI;
+  document.getElementById('fnH').textContent = d.fnH;
+  document.getElementById('fnS').textContent = d.fnS;
+  document.getElementById('fnGrid').innerHTML = d.fn.map(function(f, i){
+    return '<div class="cell"><div class="ico">' + ICONS[i] + '</div><h3>' + f.t + '</h3><p>' + f.d + '</p></div>';
+  }).join('');
+
+  document.getElementById('uiI').textContent = d.uiI;
+  document.getElementById('uiH').textContent = d.uiH;
+  document.getElementById('uiS').textContent = d.uiS;
+  var imgs = ['assets/shot-desktop.png','assets/shot-phone.png','assets/shot-phone-settings.png'];
+  document.getElementById('uiGrid').innerHTML = d.ui.map(function(x, i){
+    return '<figure><img src="' + imgs[i] + '" alt="' + x.c + '"><figcaption>' + x.c + '</figcaption></figure>';
+  }).join('');
+
+  document.getElementById('spI').textContent = d.spI;
+  document.getElementById('spH').textContent = d.spH;
+  document.getElementById('spS').textContent = d.spS;
+  document.getElementById('spList').innerHTML = d.sp.map(function(r){
+    return '<div class="r"><div class="k">' + r[0] + '</div><div class="v">' + r[1] + '</div></div>';
+  }).join('');
+
+  document.getElementById('dlI').textContent = d.dlI;
+  document.getElementById('dlH').textContent = d.dlH;
+  document.getElementById('dlS').textContent = d.dlS;
+  var hrefs = [GH + '/releases', 'assets/Orion-AI-2.5.0-mobile.apk', GH];
+  var dl = [' target="_blank" rel="noopener"', ' download', ' target="_blank" rel="noopener"'];
+  document.getElementById('dlList').innerHTML = d.dl.map(function(r, i){
+    return '<div class="dlrow"><div class="k">' + r.k + '</div><div class="d">' + r.d + '</div>' +
+      '<a class="btn" href="' + hrefs[i] + '"' + dl[i] + '>' + r.b + '</a></div>';
+  }).join('');
+
+  document.getElementById('qaI').textContent = d.qaI;
+  document.getElementById('qaH').textContent = d.qaH;
+  document.getElementById('qaS').textContent = d.qaS;
+  document.getElementById('qaList').innerHTML = d.qa.map(function(q, i){
+    return '<details' + (i === 0 ? ' open' : '') + '><summary>' + q[0] + '</summary><p>' + q[1] + '</p></details>';
+  }).join('');
+
+  document.getElementById('fDesc').textContent = d.fDesc;
+  document.getElementById('fMeta').textContent = d.fMeta;
+  var links = [
+    ['#dl','#ui','#spec'],
+    [GH, GH + '/releases', GH + '/blob/main/LICENSE'],
+    [GH + '/blob/main/DISCLAIMER.md', GH + '/blob/main/SECURITY.md']
+  ];
+  document.getElementById('fCols').innerHTML = d.fCols.map(function(c, ci){
+    return '<div><h4>' + c[0] + '</h4>' + c[1].map(function(l, li){
+      var ext = links[ci][li].indexOf('http') === 0 ? ' target="_blank" rel="noopener"' : '';
+      return '<a href="' + links[ci][li] + '"' + ext + '>' + l + '</a>';
+    }).join('') + '</div>';
+  }).join('');
+  document.getElementById('legal').textContent = d.legal;
+
+  document.title = 'Orion — ' + d.h1;
+  try { localStorage.setItem('orion.site.lang', lang); } catch (e) {}
+}
+
+var sel = document.getElementById('lang');
+LANGS.forEach(function(l){
+  var o = document.createElement('option');
+  o.value = l[0]; o.textContent = l[1];
+  sel.appendChild(o);
+});
+
+var q = new URLSearchParams(location.search).get('lang');
+var saved = null;
+try { saved = localStorage.getItem('orion.site.lang'); } catch (e) {}
+var cur = pick(q || saved || (navigator.language || 'en'));
+sel.value = cur;
+render(cur);
+sel.addEventListener('change', function(){ render(sel.value); });
+</script>
 </body>
 </html>
